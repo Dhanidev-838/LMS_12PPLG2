@@ -52,7 +52,11 @@ export async function GET(req: NextRequest, { params }: Params) {
       const isAnggota = await db.kelasSiswa.findFirst({
         where: { siswaId: session!.userId, kelasId: { in: kelasIdTujuan } },
       });
-      if (!isAnggota) {
+      const punyaAksesToken = await db.siswaTugasAccess.findUnique({
+        where: { siswaId_tugasId: { siswaId: session!.userId, tugasId: id } },
+        select: { id: true },
+      });
+      if (!isAnggota && (!punyaAksesToken || !tugas.publishedAt)) {
         return NextResponse.json({ error: "Anda tidak memiliki akses ke tugas ini." }, { status: 403 });
       }
     }
@@ -60,6 +64,18 @@ export async function GET(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Bukan tugas milik anda." }, { status: 403 });
     }
 
+    if (session!.role === "SISWA") {
+      const { accessToken: _accessToken, ...safeTugas } = tugas;
+      void _accessToken;
+      return NextResponse.json({ data: safeTugas });
+    }
+    const canSeeToken = session!.role === "SUPER_ADMIN"
+      || (session!.role === "GURU" && tugas.guruId === session!.userId);
+    if (!canSeeToken) {
+      const { accessToken, ...safeTugas } = tugas;
+      void accessToken;
+      return NextResponse.json({ data: safeTugas });
+    }
     return NextResponse.json({ data: tugas });
   } catch (err: any) {
     const status = err.name === "UnauthorizedError" ? 401 : err.name === "ForbiddenError" ? 403 : 500;

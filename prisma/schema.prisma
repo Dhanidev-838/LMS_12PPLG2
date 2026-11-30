@@ -69,6 +69,9 @@ model User {
   submission       Submission[]
   tugasDibuat      Tugas[]
   tugasSubmission  TugasSubmission[]
+  materiAccess     SiswaMateriAccess[]
+  tugasAccess      SiswaTugasAccess[]
+  asesmenAccess    SiswaAsesmenAccess[]
   laporanReset     LaporanResetPassword[]
   loginAktivitas   LoginAktivitas[]
 }
@@ -191,18 +194,20 @@ model Lampiran {
 // =========================
 
 model Materi {
-  id        String   @id @default(cuid())
-  guruId    String
-  judul     String
-  tipe      String
-  url       String
-  deskripsi String?
-  mapelId   String?
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  guruId      String
+  accessToken String   @unique
+  judul       String
+  tipe        String
+  url         String
+  deskripsi   String?
+  mapelId     String?
+  createdAt   DateTime @default(now())
 
-  guru        User          @relation(fields: [guruId], references: [id])
-  mapel       Mapel?        @relation(fields: [mapelId], references: [id])
+  guru        User                @relation(fields: [guruId], references: [id])
+  mapel       Mapel?              @relation(fields: [mapelId], references: [id])
   kelasTujuan MateriKelas[]
+  siswaAccess SiswaMateriAccess[]
 
   @@index([mapelId])
 }
@@ -217,6 +222,19 @@ model MateriKelas {
   @@unique([materiId, kelasId])
 }
 
+model SiswaMateriAccess {
+  id        String   @id @default(cuid())
+  siswaId   String
+  materiId  String
+  createdAt DateTime @default(now())
+
+  siswa  User   @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  materi Materi @relation(fields: [materiId], references: [id], onDelete: Cascade)
+
+  @@unique([siswaId, materiId])
+  @@index([materiId])
+}
+
 // =========================
 // F. TUGAS
 // Guru membuat tugas dan mengirimkannya ke satu atau beberapa kelas.
@@ -227,6 +245,7 @@ model MateriKelas {
 model Tugas {
   id                      String    @id @default(cuid())
   guruId                  String
+  accessToken             String    @unique
   judul                   String
   isi                     String?
   mapelId                 String?
@@ -236,11 +255,12 @@ model Tugas {
   deadlineAt              DateTime?
   deadlineDurationMinutes Int?
 
-  guru        User              @relation(fields: [guruId], references: [id])
-  mapel       Mapel?            @relation(fields: [mapelId], references: [id])
+  guru        User               @relation(fields: [guruId], references: [id])
+  mapel       Mapel?             @relation(fields: [mapelId], references: [id])
   lampiran    LampiranTugas[]
   kelasTujuan TugasKelas[]
   submission  TugasSubmission[]
+  siswaAccess SiswaTugasAccess[]
 }
 
 model LampiranTugas {
@@ -263,6 +283,19 @@ model TugasKelas {
   kelas Kelas @relation(fields: [kelasId], references: [id])
 
   @@unique([tugasId, kelasId])
+}
+
+model SiswaTugasAccess {
+  id        String   @id @default(cuid())
+  siswaId   String
+  tugasId   String
+  createdAt DateTime @default(now())
+
+  siswa User  @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  tugas Tugas @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+
+  @@unique([siswaId, tugasId])
+  @@index([tugasId])
 }
 
 model TugasSubmission {
@@ -299,6 +332,7 @@ model LampiranTugasSubmission {
 model Asesmen {
   id                      String        @id @default(cuid())
   guruId                  String
+  accessToken             String        @unique
   judul                   String
   tipe                    TipeAsesmen
   mapelId                 String?
@@ -311,11 +345,25 @@ model Asesmen {
   deadlineAt              DateTime?
   deadlineDurationMinutes Int?
 
-  guru        User           @relation(fields: [guruId], references: [id])
-  mapel       Mapel?         @relation(fields: [mapelId], references: [id])
+  guru        User                 @relation(fields: [guruId], references: [id])
+  mapel       Mapel?               @relation(fields: [mapelId], references: [id])
   kelasTujuan AsesmenKelas[]
   soal        Soal[]
   submission  Submission[]
+  siswaAccess SiswaAsesmenAccess[]
+}
+
+model SiswaAsesmenAccess {
+  id        String   @id @default(cuid())
+  siswaId   String
+  asesmenId String
+  createdAt DateTime @default(now())
+
+  siswa   User    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  asesmen Asesmen @relation(fields: [asesmenId], references: [id], onDelete: Cascade)
+
+  @@unique([siswaId, asesmenId])
+  @@index([asesmenId])
 }
 
 model AsesmenKelas {

@@ -6,9 +6,11 @@ import Badge from "./ui/Badge";
 import DeadlineLabel from "./DeadlineLabel";
 import { intlLocaleCodes, useLanguage } from "@/lib/i18n";
 import TranslateContent from "./TranslateContent";
+import AccessTokenDisplay from "./AccessTokenDisplay";
 
 export interface AsesmenData {
   id: string;
+  accessToken?: string;
   judul: string;
   tipe: "KUIS" | "UJIAN";
   status: "PROSES" | "SELESAI";
@@ -181,6 +183,7 @@ export default function AsesmenCard({ data, basePath = "/guru/asesmen", submissi
           textClassName="block truncate text-sm font-bold text-foreground"
         />
 
+        {data.accessToken && <AccessTokenDisplay token={data.accessToken} />}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Badge tone="gray">{label}</Badge>
           {data.mapel && (

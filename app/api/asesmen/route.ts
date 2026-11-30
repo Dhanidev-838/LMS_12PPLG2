@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireRole, ADMIN_TIER } from "@/lib/rbac";
 import { parseDeadlineFields } from "@/lib/deadline-server";
+import { generateAccessToken } from "@/lib/access-token";
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,37 +20,36 @@ export async function GET(req: NextRequest) {
         select: { kelasId: true },
       });
       const kelasIds = kelasSiswa.map((k) => k.kelasId);
-      if (kelasIds.length === 0) return NextResponse.json({ data: [] });
-
-      const asesmenKelasList = await db.asesmenKelas.findMany({
-        where: { kelasId: { in: kelasIds }, asesmen: { status: "SELESAI" } },
-        include: {
-          kelas: { select: { id: true, judul: true } },
-          asesmen: {
-            include: {
-              mapel: true,
-              submission: { where: { siswaId: session!.userId } },
-              _count: { select: { soal: true } },
-            },
-          },
+      const asesmenList = await db.asesmen.findMany({
+        where: {
+          status: "SELESAI",
+          OR: [
+            { kelasTujuan: { some: { kelasId: { in: kelasIds } } } },
+            { siswaAccess: { some: { siswaId: session!.userId } } },
+          ],
         },
+        include: {
+          mapel: true,
+          kelasTujuan: {
+            where: { kelasId: { in: kelasIds } },
+            include: { kelas: { select: { id: true, judul: true } } },
+          },
+          submission: { where: { siswaId: session!.userId } },
+          _count: { select: { soal: true } },
+        },
+        orderBy: { updatedAt: "desc" },
       });
 
-      const asesmenMap = new Map<string, any>();
-      for (const ak of asesmenKelasList) {
-        const a = ak.asesmen;
-        if (!asesmenMap.has(a.id)) {
-          const { submission, ...rest } = a;
-          asesmenMap.set(a.id, {
-            ...rest,
-            kelasTujuan: [{ kelas: ak.kelas }],
+      return NextResponse.json({
+        data: asesmenList.map((asesmen) => {
+          const { submission, accessToken, ...safeAsesmen } = asesmen;
+          void accessToken;
+          return {
+            ...safeAsesmen,
             statusSubmission: submission[0]?.status === "SUDAH" ? "SUDAH" : submission[0] ? "SEDANG" : "BELUM",
-          });
-        } else {
-          asesmenMap.get(a.id).kelasTujuan.push({ kelas: ak.kelas });
-        }
-      }
-      return NextResponse.json({ data: Array.from(asesmenMap.values()) });
+          };
+        }),
+      });
     }
 
     // ---- logic GURU/admin ORIGINAL, gak diubah ----
@@ -83,7 +83,14 @@ export async function GET(req: NextRequest) {
           statusSubmission: submission[0]?.status === "SUDAH" ? "SUDAH" : submission[0] ? "SEDANG" : "BELUM",
         }))
       : asesmenList;
-    return NextResponse.json({ data });
+    const canSeeTokens = ["GURU", "SUPER_ADMIN"].includes(session!.role);
+    return NextResponse.json({
+      data: canSeeTokens ? data : data.map((asesmen) => {
+        const { accessToken, ...safeAsesmen } = asesmen;
+        void accessToken;
+        return safeAsesmen;
+      }),
+    });
   } catch (err: any) {
     const status = err.name === "UnauthorizedError" ? 401 : err.name === "ForbiddenError" ? 403 : 500;
     return NextResponse.json({ error: err.message ?? "Terjadi kesalahan." }, { status });
@@ -123,6 +130,7 @@ export async function POST(req: NextRequest) {
       const asesmen = await tx.asesmen.create({
         data: {
           guruId: session!.userId,
+          accessToken: generateAccessToken(),
           judul,
           tipe,
           mapelId: mapelId || null,

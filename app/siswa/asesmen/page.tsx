@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import AsesmenCard, { AsesmenData } from "@/components/Asesmencard";
 import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
+import StudentAccessToken from "@/components/StudentAccessToken";
 
 export default function SiswaAsesmenPage() {
   const { t } = useLanguage();
@@ -18,12 +19,21 @@ export default function SiswaAsesmenPage() {
   });
 
   useEffect(() => {
-    fetch("/api/asesmen")
-      .then((res) => res.json())
-      .then((data) => setAsesmenList(data.data ?? []))
-      .catch(() => setAsesmenList([]))
-      .finally(() => setLoading(false));
+    void loadAsesmen();
   }, []);
+
+  async function loadAsesmen() {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/asesmen");
+      const payload = await response.json();
+      setAsesmenList(payload.data ?? []);
+    } catch {
+      setAsesmenList([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
     fetch("/api/me")
@@ -102,6 +112,7 @@ export default function SiswaAsesmenPage() {
 
   return (
     <div>
+      <StudentAccessToken type="ASESMEN" onUnlocked={() => void loadAsesmen()} />
       {visibleAsesmenList.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Belum ada asesmen yang ditampilkan. Data asesmen yang sudah kamu hapus dari tampilan tetap tersimpan.")}</p>
       ) : (

@@ -9,6 +9,7 @@ import { showConfirm } from "@/lib/dialog";
 import DeadlineLabel from "./DeadlineLabel";
 import { intlLocaleCodes, useLanguage } from "@/lib/i18n";
 import TranslateContent from "./TranslateContent";
+import AccessTokenDisplay from "./AccessTokenDisplay";
 
 interface LampiranTugas {
   id: string;
@@ -26,6 +27,7 @@ interface Author {
 
 export interface TugasData {
   id: string;
+  accessToken?: string;
   judul: string;
   isi: string | null;
   createdAt: string;
@@ -263,6 +265,7 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
         )}
       </div>
 
+      {data.accessToken && <AccessTokenDisplay token={data.accessToken} />}
       <TranslateContent
         text={data.judul}
         className="mt-4 block border-t border-border pt-4"

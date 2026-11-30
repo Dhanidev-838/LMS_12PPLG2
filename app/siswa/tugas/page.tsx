@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import TugasCard, { TugasData } from "@/components/TugasCard";
 import RolePageHero from "@/components/shared/RolePageHero";
 import { useLanguage } from "@/lib/i18n";
+import StudentAccessToken from "@/components/StudentAccessToken";
 
 export default function SiswaTugasPage() {
   const { t } = useLanguage();
@@ -44,6 +45,9 @@ export default function SiswaTugasPage() {
         description={t("Lihat tugas dari guru, kerjakan, lalu pantau yang sudah kamu kumpulkan.")}
         summary={{ label: t("Belum dikumpulkan"), value: belumDikerjakan.length, description: t("Tugas yang menunggu jawabanmu") }}
       />
+      <div className="mt-5">
+        <StudentAccessToken type="TUGAS" onUnlocked={() => void loadTugas()} />
+      </div>
       {tugasList.length === 0 ? (
         <p className="mt-6 rounded-[var(--radius-card)] border border-dashed border-border bg-surface p-5 text-sm text-muted-foreground">{t("Belum ada tugas yang diberikan di kelasmu.")}</p>
       ) : (

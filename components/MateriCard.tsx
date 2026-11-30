@@ -4,9 +4,11 @@ import { useState } from "react";
 import Badge from "./ui/Badge";
 import { intlLocaleCodes, useLanguage } from "@/lib/i18n";
 import TranslateContent from "./TranslateContent";
+import AccessTokenDisplay from "./AccessTokenDisplay";
 
 export interface MateriData {
   id: string;
+  accessToken?: string;
   judul: string;
   tipe: "PDF" | "FILE" | "IMAGE" | "LINK";
   url: string;
@@ -79,6 +81,7 @@ export default function MateriCard({ data, isEditable = false, onEdit, onDelete 
         className="mt-4 block border-t border-border pt-4"
         textClassName="block text-sm font-bold text-foreground"
       />
+      {data.accessToken && <AccessTokenDisplay token={data.accessToken} />}
       {data.deskripsi && (
         <TranslateContent
           text={data.deskripsi}

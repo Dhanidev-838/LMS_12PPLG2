@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireRole, ADMIN_TIER } from "@/lib/rbac";
+import { generateAccessToken } from "@/lib/access-token";
 
 // GET /api/materi -> daftar materi yang boleh dilihat oleh role yang login
 export async function GET(req: NextRequest) {
@@ -38,7 +39,19 @@ export async function GET(req: NextRequest) {
           ...(kelasId ? { kelasTujuan: { some: { kelasId } } } : {}),
         }
       : kelasTerlihatIds
-        ? { kelasTujuan: { some: { kelasId: { in: kelasTerlihatIds } } } }
+        ? kelasId
+          ? { kelasTujuan: { some: { kelasId: { in: kelasTerlihatIds } } } }
+          : {
+              AND: [
+                { kelasTujuan: { some: {} } },
+                {
+                  OR: [
+                    { kelasTujuan: { some: { kelasId: { in: kelasTerlihatIds } } } },
+                    { siswaAccess: { some: { siswaId: session!.userId } } },
+                  ],
+                },
+              ],
+            }
         : {};
 
     const materiList = await db.materi.findMany({
@@ -53,10 +66,20 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json({ data: materiList });
-  } catch (err: any) {
-    const status = err.name === "UnauthorizedError" ? 401 : err.name === "ForbiddenError" ? 403 : 500;
-    return NextResponse.json({ error: err.message ?? "Terjadi kesalahan." }, { status });
+    const data = materiList.map((materi) => {
+      const canSeeToken = session!.role === "SUPER_ADMIN"
+        || (session!.role === "GURU" && materi.guruId === session!.userId);
+      if (canSeeToken) return materi;
+      const { accessToken, ...safeMateri } = materi;
+      void accessToken;
+      return safeMateri;
+    });
+    return NextResponse.json({ data });
+  } catch (err: unknown) {
+    const errorName = err instanceof Error ? err.name : "";
+    const errorMessage = err instanceof Error ? err.message : "Terjadi kesalahan.";
+    const status = errorName === "UnauthorizedError" ? 401 : errorName === "ForbiddenError" ? 403 : 500;
+    return NextResponse.json({ error: errorMessage }, { status });
   }
 }
 
@@ -76,7 +99,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-      if (!["PDF", "FILE", "IMAGE", "LINK"].includes(tipe)) {
+    if (!["PDF", "FILE", "IMAGE", "LINK"].includes(tipe)) {
       return NextResponse.json({ error: "Tipe materi tidak valid." }, { status: 400 });
     }
     if (mapelId && !(await db.mapel.findUnique({ where: { id: mapelId } }))) {
@@ -87,6 +110,7 @@ export async function POST(req: NextRequest) {
       const materi = await tx.materi.create({
         data: {
           guruId: session!.userId,
+          accessToken: generateAccessToken(),
           judul,
           tipe,
           url,
@@ -103,8 +127,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ message: "Materi berhasil ditambahkan.", data: materiBaru }, { status: 201 });
-  } catch (err: any) {
-    const status = err.name === "UnauthorizedError" ? 401 : err.name === "ForbiddenError" ? 403 : 500;
-    return NextResponse.json({ error: err.message ?? "Terjadi kesalahan." }, { status });
+  } catch (err: unknown) {
+    const errorName = err instanceof Error ? err.name : "";
+    const errorMessage = err instanceof Error ? err.message : "Terjadi kesalahan.";
+    const status = errorName === "UnauthorizedError" ? 401 : errorName === "ForbiddenError" ? 403 : 500;
+    return NextResponse.json({ error: errorMessage }, { status });
   }
 }

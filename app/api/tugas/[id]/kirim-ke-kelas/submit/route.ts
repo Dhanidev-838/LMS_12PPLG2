@@ -36,7 +36,11 @@ export async function POST(req: NextRequest, { params }: Params) {
       const isAnggota = await db.kelasSiswa.findFirst({
         where: { siswaId: session!.userId, kelasId: { in: kelasIdTujuan } },
       });
-      if (!isAnggota) {
+      const punyaAksesToken = await db.siswaTugasAccess.findUnique({
+        where: { siswaId_tugasId: { siswaId: session!.userId, tugasId } },
+        select: { id: true },
+      });
+      if (!isAnggota && (!punyaAksesToken || !tugas.publishedAt)) {
         return NextResponse.json({ error: "Anda tidak memiliki akses ke tugas ini." }, { status: 403 });
       }
     }

@@ -52,7 +52,11 @@ export async function GET(req: NextRequest, { params }: Params) {
         const siswaAdaDiKelas = await db.kelasSiswa.findFirst({
           where: { siswaId: session!.userId, kelasId: { in: kelasIdTujuan } },
         });
-        if (!siswaAdaDiKelas) {
+        const punyaAksesToken = await db.siswaAsesmenAccess.findUnique({
+          where: { siswaId_asesmenId: { siswaId: session!.userId, asesmenId: id } },
+          select: { id: true },
+        });
+        if (!siswaAdaDiKelas && !punyaAksesToken) {
           return NextResponse.json({ error: "Anda tidak memiliki akses ke asesmen ini." }, { status: 403 });
         }
       }
@@ -96,10 +100,12 @@ export async function GET(req: NextRequest, { params }: Params) {
         jawabanEssay: j.jawabanEssay,
         raguRagu: j.raguRagu,
       }));
+      const { accessToken: _accessToken, ...safeAsesmen } = asesmen;
+      void _accessToken;
 
       return NextResponse.json({
         data: {
-          ...asesmen,
+          ...safeAsesmen,
           soal: soalUrutanAcak,
           submissionId: submission.id,
           submissionStatus: submission.status,
@@ -110,6 +116,12 @@ export async function GET(req: NextRequest, { params }: Params) {
       });
     }
 
+    const canSeeToken = session!.role === "GURU" && asesmen.guruId === session!.userId;
+    if (!canSeeToken) {
+      const { accessToken, ...safeAsesmen } = asesmen;
+      void accessToken;
+      return NextResponse.json({ data: safeAsesmen });
+    }
     return NextResponse.json({ data: asesmen });
   } catch (err: any) {
     const status = err.name === "UnauthorizedError" ? 401 : err.name === "ForbiddenError" ? 403 : 500;

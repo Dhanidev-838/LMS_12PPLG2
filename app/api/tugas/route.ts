@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireRole, ADMIN_TIER } from "@/lib/rbac";
 import { parseDeadlineFields } from "@/lib/deadline-server";
+import { generateAccessToken } from "@/lib/access-token";
 
 export async function GET(req: NextRequest) {
   try {
@@ -51,40 +52,41 @@ export async function GET(req: NextRequest) {
     if (session!.role === "SISWA") {
       const kelasSiswa = await db.kelasSiswa.findMany({ where: { siswaId: session!.userId }, select: { kelasId: true } });
       const kelasIds = kelasSiswa.map((kelas) => kelas.kelasId);
-      if (kelasIds.length === 0) return NextResponse.json({ data: [] });
-
-      const tugasKelasList = await db.tugasKelas.findMany({
-        where: { kelasId: { in: kelasIds } },
-        include: {
-          kelas: { select: { id: true, judul: true } },
-          tugas: {
-            include: {
-              mapel: true,
-              guru: { select: { id: true, nama: true, fotoProfil: true } },
-              lampiran: true,
-              submission: { where: { siswaId: session!.userId } },
-              _count: { select: { submission: true } },
+      const tugasList = await db.tugas.findMany({
+        where: {
+          AND: [
+            {
+              OR: [
+                { kelasTujuan: { some: { kelasId: { in: kelasIds } } } },
+                { publishedAt: { not: null }, siswaAccess: { some: { siswaId: session!.userId } } },
+              ],
             },
-          },
+          ],
         },
-        orderBy: { tugas: { createdAt: "desc" } },
+        include: {
+          mapel: true,
+          guru: { select: { id: true, nama: true, fotoProfil: true } },
+          lampiran: true,
+          kelasTujuan: {
+            where: { kelasId: { in: kelasIds } },
+            include: { kelas: { select: { id: true, judul: true } } },
+          },
+          submission: { where: { siswaId: session!.userId } },
+          _count: { select: { submission: true } },
+        },
+        orderBy: { createdAt: "desc" },
       });
 
-      const tugasMap = new Map<string, any>();
-      for (const tugasKelas of tugasKelasList) {
-        const tugas = tugasKelas.tugas;
-        if (!tugasMap.has(tugas.id)) {
-          const { submission, ...tugasRest } = tugas;
-          tugasMap.set(tugas.id, {
-            ...tugasRest,
-            kelasTujuan: [{ kelas: tugasKelas.kelas }],
+      return NextResponse.json({
+        data: tugasList.map((tugas) => {
+          const { submission, accessToken, ...safeTugas } = tugas;
+          void accessToken;
+          return {
+            ...safeTugas,
             statusSubmission: submission[0]?.status ?? "BELUM",
-          });
-        } else {
-          tugasMap.get(tugas.id).kelasTujuan.push({ kelas: tugasKelas.kelas });
-        }
-      }
-      return NextResponse.json({ data: Array.from(tugasMap.values()) });
+          };
+        }),
+      });
     }
 
     return NextResponse.json({ data: [] });
@@ -112,6 +114,7 @@ export async function POST(req: NextRequest) {
       const tugas = await tx.tugas.create({
         data: {
           guruId: session!.userId,
+          accessToken: generateAccessToken(),
           judul: String(judul ?? "").trim() || "Tugas tanpa judul",
           isi: isi || null,
           mapelId: mapelId || null,

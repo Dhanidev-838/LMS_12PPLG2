@@ -101,29 +101,47 @@ export async function GET(_req: NextRequest, { params }: Params) {
       data: p,
     }));
 
-    const feedAsesmen = asesmenKelasList.map((ak) => ({
-      tipe: "ASESMEN" as const,
-      timestamp: ak.asesmen.updatedAt,
-      data: {
-        ...ak.asesmen,
-        ...(isParticipant && { statusSubmission: ak.asesmen.submission[0]?.status ?? "BELUM" }),
-      },
-    }));
+    const feedAsesmen = asesmenKelasList.map((ak) => {
+      const { accessToken: _accessToken, ...asesmenForStudent } = ak.asesmen;
+      void _accessToken;
+      const canSeeToken = session.role === "SUPER_ADMIN"
+        || (session.role === "GURU" && ak.asesmen.guruId === session.userId);
+      return {
+        tipe: "ASESMEN" as const,
+        timestamp: ak.asesmen.updatedAt,
+        data: {
+          ...(canSeeToken ? ak.asesmen : asesmenForStudent),
+          ...(isParticipant && { statusSubmission: ak.asesmen.submission[0]?.status ?? "BELUM" }),
+        },
+      };
+    });
 
-    const feedTugas = tugasKelasList.map((tk) => ({
-      tipe: "TUGAS" as const,
-      timestamp: tk.tugas.createdAt,
-      data: {
-        ...tk.tugas,
-        ...(isParticipant && { statusSubmission: tk.tugas.submission[0]?.status ?? "BELUM" }),
-      },
-    }));
+    const feedTugas = tugasKelasList.map((tk) => {
+      const { accessToken: _accessToken, ...tugasForStudent } = tk.tugas;
+      void _accessToken;
+      const canSeeToken = session.role === "SUPER_ADMIN"
+        || (session.role === "GURU" && tk.tugas.guruId === session.userId);
+      return {
+        tipe: "TUGAS" as const,
+        timestamp: tk.tugas.createdAt,
+        data: {
+          ...(canSeeToken ? tk.tugas : tugasForStudent),
+          ...(isParticipant && { statusSubmission: tk.tugas.submission[0]?.status ?? "BELUM" }),
+        },
+      };
+    });
 
-    const feedMateri = materiKelasList.map((mk) => ({
-      tipe: "MATERI" as const,
-      timestamp: mk.materi.createdAt,
-      data: mk.materi,
-    }));
+    const feedMateri = materiKelasList.map((mk) => {
+      const { accessToken: _accessToken, ...materiForStudent } = mk.materi;
+      void _accessToken;
+      const canSeeToken = session.role === "SUPER_ADMIN"
+        || (session.role === "GURU" && mk.materi.guruId === session.userId);
+      return {
+        tipe: "MATERI" as const,
+        timestamp: mk.materi.createdAt,
+        data: canSeeToken ? mk.materi : materiForStudent,
+      };
+    });
 
     const feed = [...feedPengumuman, ...feedAsesmen, ...feedTugas, ...feedMateri].sort(
       (a, b) => b.timestamp.getTime() - a.timestamp.getTime()

@@ -73,6 +73,8 @@ npx prisma generate
 
 `npx prisma migrate deploy` hanya menerapkan file migrasi yang sudah ada ke database di `DATABASE_URL`. Gunakan untuk staging/production setelah memeriksa target koneksi; jangan gunakan `migrate dev` pada database production.
 
+Migrasi `20261130100000_resource_access_tokens` menambahkan token akses unik untuk materi, tugas, dan asesmen (token lama diisi otomatis), serta tabel akses token siswa. Terapkan migrasi ini ke TiDB Cloud sebelum deploy kode yang menggunakannya. Jika menerapkan migrasi secara manual, jalankan SQL yang sesuai dari `prisma/tidb-cloud-manual-migrations.sql` tepat satu kali dan pastikan migrasi lain yang tercantum di dalamnya juga sudah diterapkan.
+
 Seed mempertahankan akun default ADMIN, KEPSEK, dan KURIKULUM yang sudah ada, serta membuat akun Super Admin dari kredensial yang kamu tentukan sendiri. Isi kredensial Super Admin di `.env` (jangan commit nilainya), dan pastikan `DB_HOST`/`DB_NAME` menunjuk ke database yang memang ingin diisi:
 
 ```env
