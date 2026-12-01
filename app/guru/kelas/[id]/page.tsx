@@ -20,7 +20,6 @@ import type { AsesmenData } from "@/components/Asesmencard";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
-import ClassPerformancePanel from "@/components/ClassPerformancePanel";
 import TranslateContent from "@/components/TranslateContent";
 
 interface SiswaDiKelas {
@@ -201,6 +200,12 @@ export default function GuruKelasDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => router.push("/guru")}>{t("Kembali")}</Button>
+        <Link href={`/guru/kelas/${kelasId}/performa`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted">
+          {t("Lihat performa akademik")} →
+        </Link>
+      </div>
       <section className="rounded-[var(--radius-card)] border border-border border-l-4 border-l-accent bg-surface p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -338,7 +343,6 @@ export default function GuruKelasDetailPage() {
           </div>
 
           <div className="mt-6 space-y-3 border-t border-border pt-5">
-        <ClassPerformancePanel classId={kelasId} />
         <div><h2 className="text-base font-bold text-foreground">{t("Aktivitas Kelas")}</h2><p className="mt-1 text-xs text-[#8290a3]">{t("Pengumuman, materi, tugas, dan asesmen di kelas ini.")}</p></div>
         <KelasFeedFilter value={feedFilter} onChange={setFeedFilter} />
         {filteredFeed.length === 0 ? (

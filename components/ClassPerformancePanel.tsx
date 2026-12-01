@@ -118,6 +118,7 @@ export default function ClassPerformancePanel({ classId }: { classId: string }) 
       <header>
         <p className="text-xs font-bold uppercase tracking-wide text-accent-text">{t("Analitik kelas")}</p>
         <h2 id="class-performance-title" className="mt-1 text-lg font-bold text-foreground">{t("Performa Akademik Kelas")}</h2>
+        <p className="mt-1 text-xs font-semibold text-foreground">{t("Kelas")}: {data.className}</p>
         <p className="mt-1 text-xs text-muted-foreground">{t("Ringkasan nilai asesmen dan progres tugas kelas ini.")}</p>
       </header>
 
