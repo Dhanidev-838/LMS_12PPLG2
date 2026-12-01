@@ -20,6 +20,7 @@ import type { AsesmenData } from "@/components/Asesmencard";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
+import ClassPerformancePanel from "@/components/ClassPerformancePanel";
 import TranslateContent from "@/components/TranslateContent";
 
 interface SiswaDiKelas {
@@ -337,6 +338,7 @@ export default function GuruKelasDetailPage() {
           </div>
 
           <div className="mt-6 space-y-3 border-t border-border pt-5">
+        <ClassPerformancePanel classId={kelasId} />
         <div><h2 className="text-base font-bold text-foreground">{t("Aktivitas Kelas")}</h2><p className="mt-1 text-xs text-[#8290a3]">{t("Pengumuman, materi, tugas, dan asesmen di kelas ini.")}</p></div>
         <KelasFeedFilter value={feedFilter} onChange={setFeedFilter} />
         {filteredFeed.length === 0 ? (

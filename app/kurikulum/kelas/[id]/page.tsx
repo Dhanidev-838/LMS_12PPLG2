@@ -14,6 +14,7 @@ import ThemeToggle from "@/components/shared/theme-toggle";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
+import ClassPerformancePanel from "@/components/ClassPerformancePanel";
 import TranslateContent from "@/components/TranslateContent";
 
 const BRAND = "#6B85F6";
@@ -310,6 +311,7 @@ export default function KurikulumKelasDetailPage() {
 
             {section === null && (
               <section className="mt-7 border-t border-border pt-5">
+                <ClassPerformancePanel classId={kelasId} />
                 <div className="mb-3"><h2 className="text-base font-bold text-foreground">{t("Aktivitas Kelas")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("Pengumuman, materi, tugas, dan asesmen di kelas ini.")}</p></div>
                 <KelasFeedFilter value={feedFilter} onChange={setFeedFilter} />
                 <div className="mt-3 space-y-3">

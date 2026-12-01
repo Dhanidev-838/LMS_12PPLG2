@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireRole, ADMIN_TIER } from "@/lib/rbac";
 import { generateNilaiExcel } from "@/lib/excel";
+import { calculateObjectiveScore } from "@/lib/assessment-score";
 
 type Params = { params: Promise<{ id: string }> }; // id = asesmenId
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest, { params }: Params) {
       where: { id: asesmenId },
       include: {
         mapel: true,
-        soal: { select: { tipe: true } },
+        soal: { select: { id: true, tipe: true, opsi: { select: { id: true, isBenar: true } } } },
         kelasTujuan: { include: { kelas: { select: { id: true, judul: true } } } },
       },
     });
@@ -56,24 +57,14 @@ export async function GET(req: NextRequest, { params }: Params) {
     const hasil = [];
 
     for (const sub of submissions) {
-      let totalBenar = 0;
       const totalSoalTerjawab = sub.jawaban.length;
-
-      for (const j of sub.jawaban) {
-        if (j.soal.tipe === "ESSAY") continue; // essay dinilai manual, gak dihitung otomatis
-
-        const opsiBenarIds = j.soal.opsi.filter((o) => o.isBenar).map((o) => o.id);
-        const opsiDipilihIds = j.opsiDipilih.map((jo) => jo.opsiJawabanId);
-
-        const cocokSempurna =
-          opsiBenarIds.length === opsiDipilihIds.length &&
-          opsiBenarIds.every((oid) => opsiDipilihIds.includes(oid));
-
-        if (cocokSempurna) totalBenar += 1;
-      }
-
-      const totalSoalObjektif = asesmen.soal.filter((soal) => soal.tipe !== "ESSAY").length;
-      const nilaiObjektif = totalSoalObjektif > 0 ? Math.round((totalBenar / totalSoalObjektif) * 100) : 0;
+      const nilaiObjektif = calculateObjectiveScore(
+        asesmen.soal,
+        sub.jawaban.map((jawaban) => ({
+          soalId: jawaban.soalId,
+          opsiDipilih: jawaban.opsiDipilih.map((option) => ({ opsiJawabanId: option.opsiJawabanId })),
+        }))
+      );
 
       hasil.push({
         submissionId: sub.id,

@@ -19,6 +19,7 @@ import { showConfirm } from "@/lib/dialog";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
+import ClassPerformancePanel from "@/components/ClassPerformancePanel";
 import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
 
 type AdminTab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA";
@@ -561,6 +562,7 @@ export default function AdminKelasDetailPage() {
 
             {section === null && (
               <section className="mt-7 border-t border-border pt-5">
+                <ClassPerformancePanel classId={kelasId} />
                 <div className="mb-3">
                   <h2 className="text-base font-bold text-foreground">{t("Aktivitas Kelas")}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">{t("Pengumuman, materi, tugas, dan asesmen di kelas ini.")}</p>
