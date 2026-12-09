@@ -127,121 +127,120 @@ export async function POST(req: NextRequest) {
     }
 
     const where = contentWhere(session.role, session.userId);
-    const deletion = await db.$transaction(async (tx) => {
-      const fileUrls = new Set<string>();
-      if (resource === "kelas") {
-        const kelas = await tx.kelas.findMany({ select: { id: true } });
-        const kelasIds = kelas.map(({ id }) => id);
-        if (kelasIds.length === 0) return { deleted: 0, fileUrls: [] as string[] };
-
-        const attachments = await tx.lampiran.findMany({
-          where: { pengumuman: { kelasId: { in: kelasIds } } },
-          select: { url: true, thumbnail: true },
-        });
-        for (const attachment of attachments) addFileUrls(fileUrls, attachment.url, attachment.thumbnail);
-        await tx.lampiran.deleteMany({ where: { pengumuman: { kelasId: { in: kelasIds } } } });
-        await tx.pengumuman.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        await tx.materiKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        await tx.asesmenKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        await tx.tugasKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        await tx.kelasGuruMapel.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        await tx.kelasSiswa.deleteMany({ where: { kelasId: { in: kelasIds } } });
-        const result = await tx.kelas.deleteMany({ where: { id: { in: kelasIds } } });
-        return { deleted: result.count, fileUrls: [...fileUrls] };
-      }
-
-      if (resource === "materi") {
-        const records = await tx.materi.findMany({ where, select: { id: true, url: true } });
-        const ids = records.map(({ id }) => id);
-        if (ids.length === 0) return { deleted: 0, fileUrls: [] as string[] };
-        for (const record of records) addFileUrls(fileUrls, record.url);
-
-        await tx.materiKelas.deleteMany({ where: { materiId: { in: ids } } });
-        await tx.siswaMateriAccess.deleteMany({ where: { materiId: { in: ids } } });
-        const result = await tx.materi.deleteMany({ where: { id: { in: ids } } });
-        return { deleted: result.count, fileUrls: [...fileUrls] };
-      }
-
-      if (resource === "tugas") {
-        const records = await tx.tugas.findMany({ where, select: { id: true } });
-        const ids = records.map(({ id }) => id);
-        if (ids.length === 0) return { deleted: 0, fileUrls: [] as string[] };
-
-        const submissions = await tx.tugasSubmission.findMany({
-          where: { tugasId: { in: ids } },
-          select: { id: true },
-        });
-        const submissionIds = submissions.map(({ id }) => id);
-        const [attachments, submissionAttachments] = await Promise.all([
-          tx.lampiranTugas.findMany({
-            where: { tugasId: { in: ids } },
-            select: { url: true, thumbnail: true },
-          }),
-          submissionIds.length
-            ? tx.lampiranTugasSubmission.findMany({
-                where: { submissionId: { in: submissionIds } },
-                select: { url: true, thumbnail: true },
-              })
-            : Promise.resolve([]),
-        ]);
-        for (const attachment of [...attachments, ...submissionAttachments]) {
-          addFileUrls(fileUrls, attachment.url, attachment.thumbnail);
-        }
-        if (submissionIds.length > 0) {
-          await tx.lampiranTugasSubmission.deleteMany({ where: { submissionId: { in: submissionIds } } });
-        }
-        await tx.tugasSubmission.deleteMany({ where: { tugasId: { in: ids } } });
-        await tx.lampiranTugas.deleteMany({ where: { tugasId: { in: ids } } });
-        await tx.tugasKelas.deleteMany({ where: { tugasId: { in: ids } } });
-        await tx.siswaTugasAccess.deleteMany({ where: { tugasId: { in: ids } } });
-        const result = await tx.tugas.deleteMany({ where: { id: { in: ids } } });
-        return { deleted: result.count, fileUrls: [...fileUrls] };
-      }
-
-      const records = await tx.asesmen.findMany({ where, select: { id: true } });
+    let deletion: { deleted: number; fileUrls: string[] };
+    if (resource === "asesmen") {
+      const records = await db.asesmen.findMany({ where, select: { id: true } });
       const ids = records.map(({ id }) => id);
-      if (ids.length === 0) return { deleted: 0, fileUrls: [] as string[] };
-
-      const questions = await tx.soal.findMany({
-        where: { asesmenId: { in: ids } },
-        select: { id: true, gambar: true },
-      });
-      const questionIds = questions.map(({ id }) => id);
-      for (const question of questions) addFileUrls(fileUrls, question.gambar);
-      const submissions = await tx.submission.findMany({
-        where: { asesmenId: { in: ids } },
-        select: { id: true },
-      });
-      const submissionIds = submissions.map(({ id }) => id);
-      const answers = submissionIds.length
-        ? await tx.jawabanSiswa.findMany({
-            where: { submissionId: { in: submissionIds } },
-            select: { id: true },
-          })
-        : [];
-      const answerIds = answers.map(({ id }) => id);
-
-      if (answerIds.length > 0 || questionIds.length > 0) {
-        await tx.jawabanOpsi.deleteMany({
-          where: {
-            OR: [
-              ...(answerIds.length > 0 ? [{ jawabanSiswaId: { in: answerIds } }] : []),
-              ...(questionIds.length > 0 ? [{ opsiJawaban: { soalId: { in: questionIds } } }] : []),
-            ],
-          },
+      if (ids.length === 0) {
+        deletion = { deleted: 0, fileUrls: [] };
+      } else {
+        const questions = await db.soal.findMany({
+          where: { asesmenId: { in: ids } },
+          select: { gambar: true },
         });
+        const fileUrls = new Set<string>();
+        for (const question of questions) addFileUrls(fileUrls, question.gambar);
+
+        const result = await db.$transaction([
+          db.jawabanOpsi.deleteMany({
+            where: {
+              OR: [
+                { jawabanSiswa: { soal: { asesmenId: { in: ids } } } },
+                { opsiJawaban: { soal: { asesmenId: { in: ids } } } },
+              ],
+            },
+          }),
+          db.jawabanSiswa.deleteMany({
+            where: {
+              OR: [
+                { soal: { asesmenId: { in: ids } } },
+                { submission: { asesmenId: { in: ids } } },
+              ],
+            },
+          }),
+          db.opsiJawaban.deleteMany({ where: { soal: { asesmenId: { in: ids } } } }),
+          db.soal.deleteMany({ where: { asesmenId: { in: ids } } }),
+          db.submission.deleteMany({ where: { asesmenId: { in: ids } } }),
+          db.asesmenKelas.deleteMany({ where: { asesmenId: { in: ids } } }),
+          db.siswaAsesmenAccess.deleteMany({ where: { asesmenId: { in: ids } } }),
+          db.asesmen.deleteMany({ where: { id: { in: ids } } }),
+        ]);
+        deletion = { deleted: result[7].count, fileUrls: [...fileUrls] };
       }
-      if (answerIds.length > 0) {
-        await tx.jawabanSiswa.deleteMany({ where: { id: { in: answerIds } } });
-      }
-      await tx.opsiJawaban.deleteMany({ where: { soalId: { in: questionIds } } });
-      await tx.soal.deleteMany({ where: { id: { in: questionIds } } });
-      await tx.submission.deleteMany({ where: { id: { in: submissionIds } } });
-      await tx.asesmenKelas.deleteMany({ where: { asesmenId: { in: ids } } });
-      await tx.siswaAsesmenAccess.deleteMany({ where: { asesmenId: { in: ids } } });
-      const result = await tx.asesmen.deleteMany({ where: { id: { in: ids } } });
-      return { deleted: result.count, fileUrls: [...fileUrls] };
-    });
+    } else {
+      deletion = await db.$transaction(async (tx) => {
+        const fileUrls = new Set<string>();
+        if (resource === "kelas") {
+          const kelas = await tx.kelas.findMany({ select: { id: true } });
+          const kelasIds = kelas.map(({ id }) => id);
+          if (kelasIds.length === 0) return { deleted: 0, fileUrls: [] as string[] };
+
+          const attachments = await tx.lampiran.findMany({
+            where: { pengumuman: { kelasId: { in: kelasIds } } },
+            select: { url: true, thumbnail: true },
+          });
+          for (const attachment of attachments) addFileUrls(fileUrls, attachment.url, attachment.thumbnail);
+          await tx.lampiran.deleteMany({ where: { pengumuman: { kelasId: { in: kelasIds } } } });
+          await tx.pengumuman.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          await tx.materiKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          await tx.asesmenKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          await tx.tugasKelas.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          await tx.kelasGuruMapel.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          await tx.kelasSiswa.deleteMany({ where: { kelasId: { in: kelasIds } } });
+          const result = await tx.kelas.deleteMany({ where: { id: { in: kelasIds } } });
+          return { deleted: result.count, fileUrls: [...fileUrls] };
+        }
+
+        if (resource === "materi") {
+          const records = await tx.materi.findMany({ where, select: { id: true, url: true } });
+          const ids = records.map(({ id }) => id);
+          if (ids.length === 0) return { deleted: 0, fileUrls: [] as string[] };
+          for (const record of records) addFileUrls(fileUrls, record.url);
+
+          await tx.materiKelas.deleteMany({ where: { materiId: { in: ids } } });
+          await tx.siswaMateriAccess.deleteMany({ where: { materiId: { in: ids } } });
+          const result = await tx.materi.deleteMany({ where: { id: { in: ids } } });
+          return { deleted: result.count, fileUrls: [...fileUrls] };
+        }
+
+        if (resource === "tugas") {
+          const records = await tx.tugas.findMany({ where, select: { id: true } });
+          const ids = records.map(({ id }) => id);
+          if (ids.length === 0) return { deleted: 0, fileUrls: [] as string[] };
+
+          const submissions = await tx.tugasSubmission.findMany({
+            where: { tugasId: { in: ids } },
+            select: { id: true },
+          });
+          const submissionIds = submissions.map(({ id }) => id);
+          const [attachments, submissionAttachments] = await Promise.all([
+            tx.lampiranTugas.findMany({
+              where: { tugasId: { in: ids } },
+              select: { url: true, thumbnail: true },
+            }),
+            submissionIds.length
+              ? tx.lampiranTugasSubmission.findMany({
+                  where: { submissionId: { in: submissionIds } },
+                  select: { url: true, thumbnail: true },
+                })
+              : Promise.resolve([]),
+          ]);
+          for (const attachment of [...attachments, ...submissionAttachments]) {
+            addFileUrls(fileUrls, attachment.url, attachment.thumbnail);
+          }
+          if (submissionIds.length > 0) {
+            await tx.lampiranTugasSubmission.deleteMany({ where: { submissionId: { in: submissionIds } } });
+          }
+          await tx.tugasSubmission.deleteMany({ where: { tugasId: { in: ids } } });
+          await tx.lampiranTugas.deleteMany({ where: { tugasId: { in: ids } } });
+          await tx.tugasKelas.deleteMany({ where: { tugasId: { in: ids } } });
+          await tx.siswaTugasAccess.deleteMany({ where: { tugasId: { in: ids } } });
+          const result = await tx.tugas.deleteMany({ where: { id: { in: ids } } });
+          return { deleted: result.count, fileUrls: [...fileUrls] };
+        }
+        throw new Error("Jenis data yang dipilih tidak valid.");
+      });
+    }
 
     const remainingUrls = new Set<string>();
     if (deletion.fileUrls.length > 0) {
