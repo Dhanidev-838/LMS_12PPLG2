@@ -2,16 +2,30 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Input, Select } from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import { showConfirm } from "@/lib/dialog";
 import { intlLocaleCodes, useLanguage } from "@/lib/i18n";
 import TranslateContent from "@/components/TranslateContent";
 
+type MapelAssignment = {
+  guru: { id: string; nama: string };
+  kelas: { id: string; judul: string; kelasReferensi: { label: string } | null };
+};
 type Mapel = {
   id: string;
   nama: string;
   _count: { kelasGuruMapel: number; asesmen: number; tugas: number; materi: number };
+  kelasGuruMapel?: MapelAssignment[];
+};
+type GuruOption = { id: string; nama: string };
+type KelasOption = { id: string; judul: string; kelasReferensi: { label: string } | null };
+
+interface AssignmentModalData {
+  guruId: string;
+  kelasIds: string[];
+  guruList: GuruOption[];
+  kelasList: KelasOption[];
 };
 
 async function fetchMapelList(): Promise<Mapel[]> {
@@ -33,6 +47,16 @@ export default function MapelManager() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [editError, setEditError] = useState("");
+  const [assigningMapel, setAssigningMapel] = useState<Mapel | null>(null);
+  const [assignmentData, setAssignmentData] = useState<AssignmentModalData>({
+    guruId: "",
+    kelasIds: [],
+    guruList: [],
+    kelasList: [],
+  });
+  const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [assignmentBusy, setAssignmentBusy] = useState(false);
+  const [assignmentError, setAssignmentError] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -64,6 +88,38 @@ export default function MapelManager() {
 
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!assigningMapel) return;
+    let active = true;
+    Promise.all([
+      fetch("/api/akun?role=GURU", { cache: "no-store" }),
+      fetch("/api/kelas", { cache: "no-store" }),
+    ])
+      .then(async ([guruResponse, kelasResponse]) => {
+        const [guruResult, kelasResult] = await Promise.all([guruResponse.json(), kelasResponse.json()]);
+        if (!guruResponse.ok) throw new Error(guruResult.error ?? "Gagal memuat daftar guru.");
+        if (!kelasResponse.ok) throw new Error(kelasResult.error ?? "Gagal memuat daftar kelas.");
+        if (!Array.isArray(guruResult.data)) throw new Error("Daftar guru tidak valid.");
+        if (!Array.isArray(kelasResult.data)) throw new Error("Daftar kelas tidak valid.");
+        if (active) {
+          setAssignmentData({
+            guruId: "",
+            kelasIds: [],
+            guruList: guruResult.data,
+            kelasList: kelasResult.data,
+          });
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) setAssignmentError(cause instanceof Error ? cause.message : "Gagal memuat data penugasan.");
+      })
+      .finally(() => {
+        if (active) setAssignmentLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [assigningMapel]);
 
   async function createMapel(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,6 +172,55 @@ export default function MapelManager() {
     setEditError("");
   }
 
+  function toggleKelas(kelasId: string) {
+    setAssignmentData((current) => ({
+      ...current,
+      kelasIds: current.kelasIds.includes(kelasId)
+        ? current.kelasIds.filter((id) => id !== kelasId)
+        : [...current.kelasIds, kelasId],
+    }));
+  }
+
+  async function assignTeacher(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!assigningMapel) return;
+    setAssignmentError("");
+    if (!assignmentData.guruId || assignmentData.kelasIds.length === 0) {
+      setAssignmentError(t("Pilih guru dan minimal satu kelas rombel."));
+      return;
+    }
+
+    setAssignmentBusy(true);
+    try {
+      const response = await fetch(`/api/mapel/${assigningMapel.id}/guru`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guruId: assignmentData.guruId, kelasIds: assignmentData.kelasIds }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Penugasan guru gagal disimpan.");
+      setAssigningMapel(null);
+      await refresh();
+    } catch (cause) {
+      setAssignmentError(cause instanceof Error ? cause.message : "Penugasan guru gagal disimpan.");
+    } finally {
+      setAssignmentBusy(false);
+    }
+  }
+
+  function toggleAssignmentModal() {
+    if (assignmentBusy) return;
+    setAssigningMapel(null);
+    setAssignmentError("");
+  }
+
+  function openAssignmentModal(item: Mapel) {
+    setAssignmentLoading(true);
+    setAssignmentError("");
+    setAssignmentData({ guruId: "", kelasIds: [], guruList: [], kelasList: [] });
+    setAssigningMapel(item);
+  }
+
   async function remove(item: Mapel) {
     if (!(await showConfirm(t("Hapus mapel {nama}?").replace("{nama}", item.nama)))) return;
     setBusy(true);
@@ -164,6 +269,16 @@ export default function MapelManager() {
           <ul className="divide-y divide-border">
             {visible.map((item) => {
               const used = Object.values(item._count).reduce((sum, count) => sum + count, 0);
+              const assignmentsByTeacher = new Map<string, { id: string; nama: string; kelas: string[] }>();
+              for (const assignment of item.kelasGuruMapel ?? []) {
+                const current = assignmentsByTeacher.get(assignment.guru.id) ?? {
+                  id: assignment.guru.id,
+                  nama: assignment.guru.nama,
+                  kelas: [],
+                };
+                current.kelas.push(assignment.kelas.kelasReferensi?.label ?? assignment.kelas.judul);
+                assignmentsByTeacher.set(assignment.guru.id, current);
+              }
               return (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
@@ -172,9 +287,23 @@ export default function MapelManager() {
                       className="block"
                       textClassName="block text-sm font-semibold text-foreground"
                     />
-                    <p className="mt-0.5 text-xs text-muted-foreground">{used > 0 ? t("Sedang digunakan dalam pembelajaran") : t("Belum digunakan")}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {used > 0 ? t("Sedang digunakan dalam pembelajaran") : t("Belum digunakan")}
+                      {" · "}{assignmentsByTeacher.size} {t("guru pengampu")}
+                    </p>
+                    {assignmentsByTeacher.size > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                        {Array.from(assignmentsByTeacher.values()).map((assignment) => (
+                          <li key={assignment.id}>
+                            <span className="font-semibold text-foreground">{assignment.nama}:</span>{" "}
+                            {assignment.kelas.join(", ")}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                   <div className="flex gap-2">
+                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => openAssignmentModal(item)}>{t("Tambah Guru")}</Button>
                     <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setEditingItem(item); setEditMapelName(item.nama); setEditError(""); }}>{t("Edit")}</Button>
                     <Button type="button" size="sm" variant="danger" disabled={busy || used > 0} title={used > 0 ? t("Mapel yang sedang digunakan tidak dapat dihapus") : `${t("Hapus")} ${item.nama}`} onClick={() => void remove(item)}>{t("Hapus")}</Button>
                   </div>
@@ -200,6 +329,44 @@ export default function MapelManager() {
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" disabled={busy} onClick={closeEditModal}>{t("Batal")}</Button>
             <Button type="submit" disabled={busy}>{busy ? t("Menyimpan...") : t("Simpan perubahan")}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={assigningMapel !== null}
+        onClose={toggleAssignmentModal}
+        title={`${t("Tambah Guru")} - ${assigningMapel?.nama ?? ""}`}
+        maxWidth="max-w-lg"
+        dismissible={!assignmentBusy}
+      >
+        <form onSubmit={assignTeacher} className="space-y-4">
+          <Select
+            label={t("Guru")}
+            placeholder={assignmentLoading ? t("Memuat...") : t("Pilih guru")}
+            value={assignmentData.guruId}
+            onChange={(event) => setAssignmentData((current) => ({ ...current, guruId: event.target.value }))}
+            disabled={assignmentLoading}
+            required
+          >
+            {assignmentData.guruList.map((guru) => <option key={guru.id} value={guru.id}>{guru.nama}</option>)}
+          </Select>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-foreground">{t("Kelas/Rombel yang diampu")}</p>
+            <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+              {assignmentLoading ? <p className="p-2 text-xs text-muted-foreground">{t("Memuat...")}</p> : assignmentData.kelasList.map((kelas) => (
+                <label key={kelas.id} className="flex cursor-pointer items-center gap-2 rounded-md p-2 text-sm text-foreground hover:bg-surface-muted">
+                  <input type="checkbox" checked={assignmentData.kelasIds.includes(kelas.id)} onChange={() => toggleKelas(kelas.id)} />
+                  {kelas.kelasReferensi?.label ?? kelas.judul}
+                </label>
+              ))}
+              {!assignmentLoading && assignmentData.kelasList.length === 0 && <p className="p-2 text-xs text-muted-foreground">{t("Belum ada kelas pembelajaran.")}</p>}
+            </div>
+          </div>
+          {assignmentError && <p role="alert" className="text-sm text-danger">{t(assignmentError)}</p>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={assignmentBusy} onClick={toggleAssignmentModal}>{t("Batal")}</Button>
+            <Button type="submit" loading={assignmentBusy} disabled={assignmentLoading}>{t("Simpan penugasan")}</Button>
           </div>
         </form>
       </Modal>

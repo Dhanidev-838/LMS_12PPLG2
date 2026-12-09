@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import KelasCard, { KelasData } from "@/components/KelasCard";
+import type { KelasData } from "@/components/KelasCard";
 import ModalKelas from "@/components/ModalKelas";
 import { AkunData } from "@/components/AkunCard";
 import ModalAkun from "@/components/ModalAkun";
@@ -13,7 +13,7 @@ import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
-import { showAlert, showConfirm } from "@/lib/dialog";
+import { showConfirm } from "@/lib/dialog";
 import { useAdminTheme } from "@/lib/use-admin-theme";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import ActiveUsersAreaChart from "@/components/ActiveUsersAreaChart";
@@ -23,6 +23,10 @@ import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import { intlLocaleCodes } from "@/lib/i18n";
 import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
+import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
+import KelasRombelManager from "@/components/kelas/KelasRombelManager";
+import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
+import KelasDirectory from "@/components/kelas/KelasDirectory";
 
 const BRAND = "#6B85F6";
 
@@ -34,7 +38,7 @@ const ACCOUNT_ROLES: { value: AccountRole; label: string }[] = [
   { value: "ADMIN", label: "Admin" }, { value: "KEPSEK", label: "Kepala Sekolah" },
   { value: "KURIKULUM", label: "Kurikulum" }, { value: "SUPER_ADMIN", label: "Super Admin" },
 ];
-type Tab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "ASESMEN" | "TUGAS" | "MATERI";
+type Tab = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI";
 
 interface AdminDashboardData {
   statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number };
@@ -60,12 +64,11 @@ function TabIcon({ tab }: { tab: Tab }) {
   const paths: Record<Tab, React.ReactNode> = {
     DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
     KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
+    ROMBEL: <path d="M4 5h16M4 12h16M4 19h16M8 5v14m8-14v14" />,
     AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
     MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
     LAPORAN: <path d="M6 2h9l5 5v15H6V2Zm9 0v5h5M9 13h6M9 17h4" />,
     PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-    ASESMEN: <path d="M9 12l2 2 4-4m5 2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />,
-    TUGAS: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
     MATERI: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />,
   };
   return (
@@ -78,6 +81,7 @@ function TabIcon({ tab }: { tab: Tab }) {
 const TABS: { key: Tab; label: string }[] = [
   { key: "DASHBOARD", label: "Dashboard" },
   { key: "KELAS", label: "Buat Kelas" },
+  { key: "ROMBEL", label: "Kelas & Rombel" },
   { key: "AKUN", label: "Daftar Akun" },
   { key: "MAPEL", label: "Mata Pelajaran" },
   { key: "LAPORAN", label: "Laporan" },
@@ -122,12 +126,11 @@ export default function AdminDashboard() {
   const [kelasFilter, setKelasFilter] = useState("");
   const [rombelFilter, setRombelFilter] = useState("");
   const [siswaSearch, setSiswaSearch] = useState("");
-  const [bulkTargetClassId, setBulkTargetClassId] = useState("");
-  const [sendingFilteredSiswa, setSendingFilteredSiswa] = useState(false);
   const [mapelFilter, setMapelFilter] = useState("");
   const [guruSearch, setGuruSearch] = useState("");
 
   const [showModalKelas, setShowModalKelas] = useState(false);
+  const [showCreateRombelModal, setShowCreateRombelModal] = useState(false);
   const [editingKelas, setEditingKelas] = useState<KelasData | null>(null);
   const [deletingKelas, setDeletingKelas] = useState<KelasData | null>(null);
 
@@ -244,8 +247,7 @@ export default function AdminDashboard() {
   }
 
   function openBuatKelas() {
-    setEditingKelas(null);
-    setShowModalKelas(true);
+    setShowCreateRombelModal(true);
   }
   function openEditKelas(kelas: KelasData) {
     setEditingKelas(kelas);
@@ -359,35 +361,6 @@ export default function AdminDashboard() {
     const cocokSearch = !query || [siswa.nama, siswa.email, siswa.nis ?? ""].some((value) => value.toLowerCase().includes(query));
     return cocokJurusan && cocokKelas && cocokRombel && cocokSearch;
   });
-  const hasSiswaFilter = Boolean(jurusanFilter || kelasFilter || rombelFilter || siswaSearch.trim());
-
-  async function sendFilteredStudentsToClass() {
-    if (!bulkTargetClassId || filteredSiswaList.length === 0) return;
-    const targetClass = kelasList.find((kelas) => kelas.id === bulkTargetClassId);
-    if (!(await showConfirm(t("Kirim {count} siswa hasil filter ke kelas: {class}?")
-      .replace("{count}", String(filteredSiswaList.length))
-      .replace("{class}", targetClass?.judul ?? t("tujuan"))))) return;
-
-    setSendingFilteredSiswa(true);
-    try {
-      const res = await fetch(`/api/kelas/${bulkTargetClassId}/siswa`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siswaIds: filteredSiswaList.map((siswa) => siswa.id) }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        await showAlert(t(data.error ?? "Siswa gagal dikirim ke kelas."));
-        return;
-      }
-      await showAlert(t(data.message ?? "Siswa berhasil dikirim ke kelas."));
-      await loadTabData("AKUN");
-    } catch {
-      await showAlert(t("Siswa gagal dikirim ke kelas. Coba lagi."));
-    } finally {
-      setSendingFilteredSiswa(false);
-    }
-  }
   const mapelOptions = mapelList.map((mapel) => mapel.nama);
   const filteredGuruList = guruList.filter((guru) => {
     const mapel = guru.kelasGuruMapel?.map((item) => item.mapel.nama) ?? [];
@@ -521,8 +494,6 @@ export default function AdminDashboard() {
               </button>
               <div id="super-admin-learning-links" className={`mt-1 ${learningSectionOpen ? "flex flex-col gap-1" : "hidden"}`}>
                 {[
-                  { key: "ASESMEN" as const, label: "Asesmen", href: "/super-admin/asesmen" },
-                  { key: "TUGAS" as const, label: "Tugas", href: "/super-admin/tugas" },
                   { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi" },
                 ].map((item) => (
                   <button
@@ -737,31 +708,30 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === "MAPEL" && <MapelManager />}
+          {!loading && activeTab === "ROMBEL" && <KelasRombelManager />}
 
           {!loading && activeTab === "KELAS" && (
             <div className="space-y-5">
+              <BulkDeleteControls
+                resources={["kelas"]}
+                onComplete={() => void loadTabData("KELAS")}
+              />
               <PageHeader
                 eyebrow="Manajemen kelas"
                 title={t("Kelas pembelajaran")}
                 desc="Buat dan atur ruang belajar untuk setiap kelompok."
                 action={<Button onClick={openBuatKelas}>{t("Buat Kelas")}</Button>}
               />
-              {kelasList.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("Belum ada kelas dibuat.")}</p>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {kelasList.map((k) => (
-                    <KelasCard
-                      key={k.id}
-                      data={k}
-                      isEditable
-                      basePath="/super-admin/kelas"
-                      onEdit={openEditKelas}
-                      onDelete={() => setDeletingKelas(k)}
-                    />
-                  ))}
-                </div>
-              )}
+              <KelasDirectory
+                kelasList={kelasList}
+                basePath="/super-admin/kelas"
+                isEditable
+                onEdit={openEditKelas}
+                onDelete={(kelasId) => {
+                  const kelas = kelasList.find((item) => item.id === kelasId);
+                  if (kelas) setDeletingKelas(kelas);
+                }}
+              />
             </div>
           )}
 
@@ -824,28 +794,8 @@ export default function AdminDashboard() {
                   {t("Cari")}
                   <input value={siswaSearch} onChange={(event) => setSiswaSearch(event.target.value)} placeholder={t("Nama, email, atau NIS...")} className={FIELD_CLASS} />
                 </label>
-                <button type="button" onClick={() => { setJurusanFilter(""); setKelasFilter(""); setRombelFilter(""); setSiswaSearch(""); setBulkTargetClassId(""); }}                 className="cursor-pointer rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-[#f8f9fc]">{t("Reset")}</button>
+                <button type="button" onClick={() => { setJurusanFilter(""); setKelasFilter(""); setRombelFilter(""); setSiswaSearch(""); }} className="cursor-pointer rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-[#f8f9fc]">{t("Reset")}</button>
               </div>
-              {hasSiswaFilter && filteredSiswaList.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-foreground">{t("Kirim hasil filter ke kelas")}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{filteredSiswaList.length} {t("siswa terpilih dari filter aktif.")}</p>
-                  </div>
-                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                    <label className={`${FIELD_LABEL_CLASS} sm:min-w-64`}>
-                      {t("Kelas tujuan")}
-                      <select value={bulkTargetClassId} onChange={(event) => setBulkTargetClassId(event.target.value)} className={FIELD_CLASS}>
-                        <option value="">{t("Pilih kelas tujuan")}</option>
-                        {kelasList.map((kelas) => <TranslatedOption key={kelas.id} value={kelas.id} text={kelas.judul} />)}
-                      </select>
-                    </label>
-                    <Button size="sm" loading={sendingFilteredSiswa} disabled={!bulkTargetClassId} onClick={() => void sendFilteredStudentsToClass()}>
-                      {t("Kirim ke Kelas")}
-                    </Button>
-                  </div>
-                </div>
-              )}
               {filteredSiswaList.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("Belum ada siswa terdaftar.")}</p>
               ) : (
@@ -963,11 +913,16 @@ export default function AdminDashboard() {
       <footer className="border-t border-border bg-surface px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">      © 2026 Classify. {t("Sistem pembelajaran yang lebih terarah.")}</footer>
 
       <ModalKelas
-        open={showModalKelas}
-        onClose={() => setShowModalKelas(false)}
+        open={showModalKelas && Boolean(editingKelas)}
+        onClose={() => { setShowModalKelas(false); setEditingKelas(null); }}
         onSuccess={() => loadTabData("KELAS")}
-        mode={editingKelas ? "edit" : "create"}
+        mode="edit"
         initialData={editingKelas}
+      />
+      <ModalTambahKelasRombel
+        open={showCreateRombelModal}
+        onClose={() => setShowCreateRombelModal(false)}
+        onSuccess={() => void loadTabData("KELAS")}
       />
 
       <Modal

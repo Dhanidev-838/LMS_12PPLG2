@@ -123,12 +123,22 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         },
       });
 
-      if (existing.role === "SISWA" && Array.isArray(kelasIds)) {
+      if (
+        existing.role === "SISWA"
+        && kelasReferensiId !== undefined
+        && kelasReferensiId !== existing.kelasReferensiId
+      ) {
         await tx.kelasSiswa.deleteMany({ where: { siswaId: id } });
-        if (kelasIds.length > 0) {
-          await tx.kelasSiswa.createMany({
-            data: kelasIds.map((kId: string) => ({ kelasId: kId, siswaId: id })),
+        if (kelasReferensiId) {
+          const kelas = await tx.kelas.findUnique({
+            where: { kelasReferensiId },
+            select: { id: true },
           });
+          if (kelas) {
+            await tx.kelasSiswa.create({
+              data: { kelasId: kelas.id, siswaId: id },
+            });
+          }
         }
       }
 

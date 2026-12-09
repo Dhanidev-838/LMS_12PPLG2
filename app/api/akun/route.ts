@@ -92,11 +92,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (role === "SISWA") {
-      const { nis, kelasReferensiId, kelasIds } = body;
+      const { nis, kelasReferensiId } = body;
 
       if (!nis || !kelasReferensiId) {
         return NextResponse.json(
-          { error: "NIS dan Filter Jurusan (kelas referensi) wajib diisi untuk siswa." },
+          { error: "NIS dan kelas rombel wajib diisi untuk siswa." },
           { status: 400 }
         );
       }
@@ -112,14 +112,6 @@ export async function POST(req: NextRequest) {
       const rombel = await db.kelasReferensi.findUnique({ where: { id: kelasReferensiId } });
       if (!rombel) {
         return NextResponse.json({ error: "Kelas referensi (rombel) tidak ditemukan." }, { status: 404 });
-      }
-
-      let kelasList: { id: string }[] = [];
-      if (Array.isArray(kelasIds) && kelasIds.length > 0) {
-        kelasList = await db.kelas.findMany({ where: { id: { in: kelasIds } }, select: { id: true } });
-        if (kelasList.length !== kelasIds.length) {
-          return NextResponse.json({ error: "Salah satu kelas (classroom) tidak ditemukan." }, { status: 404 });
-        }
       }
 
       const hashedPassword = await hashPassword(nis);
@@ -140,9 +132,13 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        if (kelasList.length > 0) {
-          await tx.kelasSiswa.createMany({
-            data: kelasList.map((k) => ({ kelasId: k.id, siswaId: user.id })),
+        const kelas = await tx.kelas.findUnique({
+          where: { kelasReferensiId },
+          select: { id: true },
+        });
+        if (kelas) {
+          await tx.kelasSiswa.create({
+            data: { kelasId: kelas.id, siswaId: user.id },
           });
         }
 

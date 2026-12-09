@@ -10,7 +10,7 @@ export interface KelasData {
   id: string;
   judul: string;
   deskripsi: string | null;
-  inviteToken: string;
+  kelasReferensi?: { id: string; label: string; jenjang?: string; tingkat: number | null; rombel: string | null; jurusan: { id: string; nama: string } | null } | null;
   _count?: { siswa: number };
 }
 
@@ -32,17 +32,8 @@ export default function KelasCard({
   const router = useRouter();
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const label = data.judul || t("Tanpa Judul");
-
-  function handleCopyInvite(e: React.MouseEvent) {
-    e.stopPropagation();
-    const link = `${window.location.origin}/join/${data.inviteToken}`;
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
 
   return (
     <div
@@ -116,21 +107,7 @@ export default function KelasCard({
       </div>
 
       <div className="flex items-center gap-1 border-t border-border px-4 py-2.5">
-        {isEditable ? (
-          <button
-            type="button"
-            onClick={handleCopyInvite}
-            className="flex min-h-10 cursor-pointer items-center gap-1 text-[11px] font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
-              <rect x="9" y="9" width="12" height="12" rx="2" />
-              <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-            </svg>
-            {copied ? t("Tersalin!") : t("Salin Link Undangan")}
-          </button>
-        ) : (
-          <span className="flex min-h-10 items-center text-[11px] font-semibold text-accent-text">{t("Lihat kelas")} <span aria-hidden="true" className="ml-1">→</span></span>
-        )}
+        <span className="flex min-h-10 items-center text-[11px] font-semibold text-accent-text">{t("Lihat kelas")} <span aria-hidden="true" className="ml-1">→</span></span>
       </div>
     </div>
   );

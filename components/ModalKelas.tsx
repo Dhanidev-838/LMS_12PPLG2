@@ -81,8 +81,12 @@ export default function ModalKelas({ open, onClose, onSuccess, mode, initialData
           placeholder={t('Contoh: "12 PPLG 2 Belajar PPLG"')}
           value={judul}
           onChange={(e) => setJudul(e.target.value)}
+          disabled={Boolean(initialData?.kelasReferensi)}
           required
         />
+        {initialData?.kelasReferensi && (
+          <p className="-mt-2 text-xs text-muted-foreground">{t("Nama kelas mengikuti kelas rombel yang terdaftar.")}</p>
+        )}
 
         <Textarea
           label={t("Deskripsi Kelas (Opsional)")}

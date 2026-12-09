@@ -17,7 +17,26 @@ export async function GET() {
 
     const mapelList = await db.mapel.findMany({
       orderBy: { nama: "asc" },
-      include: { _count: { select: { kelasGuruMapel: true, asesmen: true, tugas: true, materi: true } } },
+      include: {
+        _count: { select: { kelasGuruMapel: true, asesmen: true, tugas: true, materi: true } },
+        ...(session?.role === "ADMIN" || session?.role === "SUPER_ADMIN"
+          ? {
+              kelasGuruMapel: {
+                include: {
+                  guru: { select: { id: true, nama: true } },
+                  kelas: {
+                    select: {
+                      id: true,
+                      judul: true,
+                      kelasReferensi: { select: { label: true } },
+                    },
+                  },
+                },
+                orderBy: [{ guru: { nama: "asc" } }, { kelas: { judul: "asc" } }],
+              },
+            }
+          : {}),
+      },
     });
     return NextResponse.json({ data: mapelList }, { headers: { "Cache-Control": "no-store" } });
   } catch (err: unknown) {

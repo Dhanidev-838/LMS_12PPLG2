@@ -15,7 +15,7 @@ import PengumumanCard from "@/components/PengumumanCard";
 import TugasCard from "@/components/TugasCard";
 import MateriCard from "@/components/MateriCard";
 import KelasFeedFilter, { KelasFeedFilterValue } from "@/components/KelasFeedFilter";
-import { showConfirm } from "@/lib/dialog";
+import { showAlert, showConfirm } from "@/lib/dialog";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
@@ -91,10 +91,15 @@ interface KelasDetail {
   id: string;
   judul: string;
   deskripsi: string | null;
-  inviteToken: string;
   siswa: SiswaDiKelas[];
   guruMapel: GuruDiKelas[];
   feed: FeedItem[];
+}
+
+interface GuruCandidate {
+  id: string;
+  nama: string;
+  kelasGuruMapel: { kelas: { id: string }; mapel: { id: string } }[];
 }
 
 export default function AdminKelasDetailPage() {
@@ -104,6 +109,7 @@ export default function AdminKelasDetailPage() {
   const { t } = useLanguage();
 
   const [kelas, setKelas] = useState<KelasDetail | null>(null);
+  const [kelasLoadError, setKelasLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -119,9 +125,7 @@ export default function AdminKelasDetailPage() {
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
 
   const [showEditKelas, setShowEditKelas] = useState(false);
-  const [copied, setCopied] = useState(false);
 
-  const [showTambahSiswa, setShowTambahSiswa] = useState(false);
   const [showTambahGuru, setShowTambahGuru] = useState(false);
   const canManageClass = me?.role === "ADMIN";
 
@@ -145,20 +149,22 @@ export default function AdminKelasDetailPage() {
 
   async function loadKelas() {
     setLoading(true);
+    setKelasLoadError("");
     try {
       const res = await fetch(`/api/kelas/${kelasId}`);
       const data = await res.json();
-      if (res.ok) setKelas(data.data);
-    } catch {}
-    setLoading(false);
-  }
-
-  function handleCopyInvite() {
-    if (!kelas) return;
-    const link = `${window.location.origin}/join/${kelas.inviteToken}`;
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+      if (!res.ok) {
+        setKelas(null);
+        setKelasLoadError(t(data.error ?? "Gagal memuat kelas."));
+        return;
+      }
+      setKelas(data.data);
+    } catch (cause: unknown) {
+      setKelas(null);
+      setKelasLoadError(cause instanceof Error ? t(cause.message) : t("Gagal memuat kelas."));
+    } finally {
+      setLoading(false);
+    }
   }
 
   function navigateToAdminTab(tab: AdminTab) {
@@ -179,24 +185,23 @@ export default function AdminKelasDetailPage() {
     router.refresh();
   }
 
-  async function handleHapusSiswa(siswaId: string, kelasIdsLama: string[]) {
-    if (!(await showConfirm(t("Keluarkan siswa ini dari kelas?")))) return;
-    await fetch(`/api/akun/${siswaId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kelasIds: kelasIdsLama.filter((id) => id !== kelasId) }),
-    });
-    loadKelas();
-  }
-
-  async function handleHapusGuru(guruId: string, mapelId: string, kelasIdsLama: string[]) {
+  async function handleHapusGuru(guruId: string) {
     if (!(await showConfirm(t("Keluarkan guru ini dari kelas?")))) return;
-    await fetch(`/api/akun/${guruId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kelasIds: kelasIdsLama.filter((id) => id !== kelasId), mapelId }),
-    });
-    loadKelas();
+    try {
+      const response = await fetch(`/api/kelas/${encodeURIComponent(kelasId)}/guru`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guruId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        await showAlert(t(result.error ?? "Guru gagal dikeluarkan dari kelas."));
+        return;
+      }
+      await loadKelas();
+    } catch {
+      await showAlert(t("Guru gagal dikeluarkan dari kelas."));
+    }
   }
 
   if (loading) {
@@ -210,7 +215,7 @@ export default function AdminKelasDetailPage() {
   if (!kelas) {
     return (
       <div data-admin-theme={theme} className={`${styles.root} flex min-h-screen flex-col items-center justify-center gap-3 bg-surface-muted`}>
-        <p className="text-sm text-muted-foreground">{t("Kelas tidak ditemukan.")}</p>
+        <p role="alert" className="text-sm text-muted-foreground">{kelasLoadError || t("Kelas tidak ditemukan.")}</p>
         <Button variant="outline" onClick={() => router.push("/admin")}>
           {t("Kembali")}
         </Button>
@@ -373,22 +378,6 @@ export default function AdminKelasDetailPage() {
                 )}
               </div>
 
-              <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{t("Kode Kelas")}</p>
-                  <p className="mt-1 break-all text-sm font-semibold text-foreground">{kelas.inviteToken}</p>
-                </div>
-                <button
-                  onClick={handleCopyInvite}
-                  className="inline-flex min-h-10 w-full flex-shrink-0 cursor-pointer items-center justify-center gap-2 border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted sm:w-auto rounded-[var(--radius-card)]"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                    <rect x="9" y="9" width="12" height="12" rx="2" />
-                    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-                  </svg>
-                  {copied ? t("Tersalin!") : t("Salin Link Undangan")}
-                </button>
-              </div>
             </section>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
@@ -422,12 +411,8 @@ export default function AdminKelasDetailPage() {
               <div className="mt-3 border border-border bg-surface p-3 sm:p-4 rounded-[var(--radius-card)]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-bold text-foreground">{t("Deretan Siswa")}</p>
+                  <p className="text-xs text-muted-foreground">{t("Keanggotaan siswa mengikuti kelas rombel akun secara otomatis.")}</p>
                   <div className="flex items-center gap-2">
-                    {canManageClass && (
-                      <Button size="sm" onClick={() => setShowTambahSiswa(true)}>
-                        + {t("Tambah Siswa")}
-                      </Button>
-                    )}
                     <button
                       type="button"
                       aria-label={t("Tutup deretan siswa")}
@@ -480,14 +465,6 @@ export default function AdminKelasDetailPage() {
                                       <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p><ClassMemberPresence isActive={ks.siswa.isActive ?? false} t={t} />
                                     </div>
                                   </button>
-                                  {canManageClass && (
-                                    <button
-                                      onClick={() => handleHapusSiswa(ks.siswa.id, [kelasId])}
-                                      className="cursor-pointer text-xs font-medium text-danger hover:underline"
-                                    >
-                                      {t("Hapus")}
-                                    </button>
-                                  )}
                                 </div>
                               ))}
                             </div>
@@ -549,7 +526,8 @@ export default function AdminKelasDetailPage() {
                             </button>
                             {canManageClass && (
                               <button
-                                onClick={() => handleHapusGuru(gm.guru.id, gm.mapel.id, [kelasId])}
+                                onClick={() => void handleHapusGuru(gm.guru.id)}
+                                type="button"
                                 className="cursor-pointer text-xs font-medium text-danger hover:underline"
                               >
                                 {t("Hapus")}
@@ -614,16 +592,6 @@ export default function AdminKelasDetailPage() {
       {canManageClass && <ModalKelas open={showEditKelas} onClose={() => setShowEditKelas(false)} onSuccess={loadKelas} mode="edit" initialData={kelas} />}
 
       {canManageClass && (
-        <ModalTambahSiswa
-          open={showTambahSiswa}
-          onClose={() => setShowTambahSiswa(false)}
-          onSuccess={loadKelas}
-          kelasId={kelasId}
-          siswaSudahAda={kelas.siswa.map((ks) => ks.siswaId)}
-        />
-      )}
-
-      {canManageClass && (
         <ModalTambahGuru
           open={showTambahGuru}
           onClose={() => setShowTambahGuru(false)}
@@ -634,151 +602,6 @@ export default function AdminKelasDetailPage() {
       )}
 
     </div>
-  );
-}
-
-function ModalTambahSiswa({
-  open,
-  onClose,
-  onSuccess,
-  kelasId,
-  siswaSudahAda,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  kelasId: string;
-  siswaSudahAda: string[];
-}) {
-  const { t } = useLanguage();
-  const [rombelList, setRombelList] = useState<{ id: string; label: string }[]>([]);
-  const [rombelId, setRombelId] = useState("");
-  const [kandidat, setKandidat] = useState<any[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [bulkSubmitting, setBulkSubmitting] = useState(false);
-  const [bulkError, setBulkError] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    setRombelId("");
-    setKandidat([]);
-    setSelectedIds([]);
-    setBulkError("");
-    fetch("/api/kelas-referensi")
-      .then((res) => res.json())
-      .then((data) => setRombelList(data.data ?? []))
-      .catch(() => {});
-  }, [open]);
-
-  useEffect(() => {
-    if (!rombelId) {
-      setKandidat([]);
-      return;
-    }
-    setLoading(true);
-    fetch("/api/akun?role=SISWA")
-      .then((res) => res.json())
-      .then((data) => {
-        const list = (data.data ?? []).filter(
-          (s: any) => s.kelasReferensi?.id === rombelId && !siswaSudahAda.includes(s.id)
-        );
-        setKandidat(list);
-      })
-      .finally(() => setLoading(false));
-  }, [rombelId, siswaSudahAda]);
-
-  function toggle(id: string) {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
-  }
-
-  async function handleSubmit() {
-    if (selectedIds.length === 0) return;
-    setSubmitting(true);
-    try {
-      await Promise.all(
-        selectedIds.map((siswaId) => {
-          const siswa = kandidat.find((k) => k.id === siswaId);
-          const kelasIdsLama = (siswa?.kelasSiswa ?? []).map((ks: any) => ks.kelas.id);
-          return fetch(`/api/akun/${siswaId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ kelasIds: [...kelasIdsLama, kelasId] }),
-          });
-        })
-      );
-      onSuccess();
-      onClose();
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleAddAll() {
-    if (kandidat.length === 0) return;
-    if (!(await showConfirm(t("Tambahkan semua {count} siswa dari rombel ini ke kelas?").replace("{count}", String(kandidat.length))))) return;
-
-    setBulkSubmitting(true);
-    setBulkError("");
-    try {
-      const res = await fetch(`/api/kelas/${kelasId}/siswa`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siswaIds: kandidat.map((siswa) => siswa.id) }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBulkError(t(data.error ?? "Siswa gagal ditambahkan."));
-        return;
-      }
-      onSuccess();
-      onClose();
-    } catch {
-      setBulkError(t("Siswa gagal ditambahkan. Coba lagi."));
-    } finally {
-      setBulkSubmitting(false);
-    }
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title={t("Tambah Siswa")}>
-      <div className="space-y-4">
-        <Select label={t("Pilih Kelas/Rombel")} placeholder={t("Pilih rombel dulu")} value={rombelId} onChange={(e) => setRombelId(e.target.value)}>
-          {rombelList.map((r) => (
-            <TranslatedOption key={r.id} value={r.id} text={r.label} />
-          ))}
-        </Select>
-
-        {loading && <p className="text-xs text-muted-foreground">{t("Memuat...")}</p>}
-
-        {!loading && rombelId && kandidat.length === 0 && (
-          <p className="text-xs text-muted-foreground">{t("Semua siswa di rombel ini sudah ada di kelas.")}</p>
-        )}
-
-        {kandidat.length > 0 && (
-          <div className="max-h-64 space-y-1 overflow-y-auto">
-            {kandidat.map((s) => (
-              <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-lg p-2 hover:bg-surface-muted">
-                <input type="checkbox" checked={selectedIds.includes(s.id)} onChange={() => toggle(s.id)} />
-                <span className="text-sm text-foreground">{s.nama}</span>
-              </label>
-            ))}
-          </div>
-        )}
-
-        {bulkError && <p className="text-xs font-medium text-danger">{bulkError}</p>}
-
-        {kandidat.length > 0 && (
-          <Button type="button" variant="outline" className="w-full" loading={bulkSubmitting} disabled={submitting} onClick={() => void handleAddAll()}>
-            {t("Tambah semua siswa rombel ({count})").replace("{count}", String(kandidat.length))}
-          </Button>
-        )}
-        <Button type="button" className="w-full" loading={submitting} disabled={selectedIds.length === 0 || bulkSubmitting} onClick={handleSubmit}>
-          {t("Tambah")} {selectedIds.length > 0 ? `(${selectedIds.length})` : t("siswa terpilih")}
-        </Button>
-      </div>
-    </Modal>
   );
 }
 
@@ -796,19 +619,18 @@ function ModalTambahGuru({
   guruSudahAda: string[];
 }) {
   const { t } = useLanguage();
-  const [guruList, setGuruList] = useState<any[]>([]);
+  const [guruList, setGuruList] = useState<GuruCandidate[]>([]);
   const [mapelList, setMapelList] = useState<{ id: string; nama: string }[]>([]);
   const [guruId, setGuruId] = useState("");
   const [mapelId, setMapelId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
-    setGuruId("");
-    setMapelId("");
     fetch("/api/akun?role=GURU")
       .then((res) => res.json())
-      .then((data) => setGuruList((data.data ?? []).filter((g: any) => !guruSudahAda.includes(g.id))))
+      .then((data: { data?: GuruCandidate[] }) => setGuruList((data.data ?? []).filter((guru) => !guruSudahAda.includes(guru.id))))
       .catch(() => {});
     fetch("/api/mapel")
       .then((res) => res.json())
@@ -816,34 +638,53 @@ function ModalTambahGuru({
       .catch(() => {});
   }, [open, guruSudahAda]);
 
-  useEffect(() => {
-    const guru = guruList.find((g) => g.id === guruId);
-    const mapelExisting = guru?.kelasGuruMapel?.[0]?.mapel?.id;
-    if (mapelExisting) setMapelId(mapelExisting);
-  }, [guruId, guruList]);
-
   async function handleSubmit() {
     if (!guruId || !mapelId) return;
     setSubmitting(true);
+    setError("");
     try {
-      const guru = guruList.find((g) => g.id === guruId);
-      const kelasIdsLama = (guru?.kelasGuruMapel ?? []).map((kg: any) => kg.kelas.id);
-      await fetch(`/api/akun/${guruId}`, {
-        method: "PATCH",
+      const res = await fetch(`/api/kelas/${kelasId}/guru`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kelasIds: [...kelasIdsLama, kelasId], mapelId }),
+        body: JSON.stringify({ guruId, mapelId }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(t(data.error ?? "Guru gagal ditambahkan."));
+        return;
+      }
       onSuccess();
       onClose();
+    } catch {
+      setError(t("Guru gagal ditambahkan. Coba lagi."));
     } finally {
       setSubmitting(false);
     }
   }
 
+  function handleClose() {
+    setGuruId("");
+    setMapelId("");
+    setError("");
+    onClose();
+  }
+
   return (
-    <Modal open={open} onClose={onClose} title={t("Tambah Guru")}>
+    <Modal open={open} onClose={handleClose} title={t("Tambah Guru")}>
       <div className="space-y-4">
-        <Select label={t("Pilih Guru")} placeholder={t("Pilih guru")} value={guruId} onChange={(e) => setGuruId(e.target.value)}>
+        <Select
+          label={t("Pilih Guru")}
+          placeholder={t("Pilih guru")}
+          value={guruId}
+          onChange={(e) => {
+            const selectedGuruId = e.target.value;
+            setGuruId(selectedGuruId);
+            setError("");
+            const selectedGuru = guruList.find((guru) => guru.id === selectedGuruId);
+            const existingSubject = selectedGuru?.kelasGuruMapel?.[0]?.mapel?.id;
+            if (existingSubject) setMapelId(existingSubject);
+          }}
+        >
           {guruList.map((g) => (
             <option key={g.id} value={g.id}>
               {g.nama}
@@ -857,6 +698,7 @@ function ModalTambahGuru({
           ))}
         </Select>
 
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button className="w-full" loading={submitting} disabled={!guruId || !mapelId} onClick={handleSubmit}>
           {t("Tambah Guru")}
         </Button>

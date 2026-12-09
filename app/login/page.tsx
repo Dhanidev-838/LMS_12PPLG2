@@ -20,7 +20,7 @@ const PORTAL_CONFIG: Record<
   { label: string; title: string; identifierLabel: string; identifierPlaceholder: string }
 > = {
   ADMIN: { label: "Admin", title: "Login Sebagai Admin", identifierLabel: "Email", identifierPlaceholder: "Email" },
-  PETUGAS: { label: "Petugas", title: "Login Sebagai Petugas", identifierLabel: "NIK", identifierPlaceholder: "NIK" },
+  PETUGAS: { label: "Guru", title: "Login Sebagai Guru", identifierLabel: "NIK", identifierPlaceholder: "NIK" },
   SISWA: { label: "Siswa", title: "Login Sebagai Siswa", identifierLabel: "NIS", identifierPlaceholder: "NIS" },
 };
 
@@ -68,7 +68,7 @@ export default function LoginPage() {
 
   // ===== state login =====
   const [portal, setPortal] = useState<Portal>("ADMIN");
-  const [loginIdentifier, setLoginIdentifier] = useState(""); // email (admin) / nik (petugas) / nis (siswa)
+  const [loginIdentifier, setLoginIdentifier] = useState(""); // email (admin) / nik (guru) / nis (siswa)
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 

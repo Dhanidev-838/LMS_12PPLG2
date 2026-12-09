@@ -105,7 +105,7 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
       setDeskripsi(initialData.deskripsi ?? "");
       setFotoProfil(initialData.fotoProfil ?? "");
       setKelasReferensiId(initialData.kelasReferensiId ?? "");
-      setSelectedKelasIds(initialData.kelasIds ?? []);
+      setSelectedKelasIds(initialData.role === "GURU" ? initialData.kelasIds ?? [] : []);
       setMapelId(initialData.mapelId ?? "");
     } else {
       setRole(defaultRole);
@@ -160,7 +160,7 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
       return;
     }
     if (role === "SISWA" && mode === "create" && !kelasReferensiId) {
-      setError("Filter Jurusan (kelas referensi) wajib dipilih.");
+      setError("Kelas/Rombel wajib dipilih.");
       return;
     }
     if (role === "GURU" && selectedKelasIds.length > 0 && !mapelId) {
@@ -186,7 +186,6 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
       if (role === "SISWA") {
         body.nis = nomorInduk;
         body.kelasReferensiId = kelasReferensiId;
-        body.kelasIds = selectedKelasIds;
       } else {
         // walasKelasId dihapus -- fitur walas gak ada lagi
         body.nik = nomorInduk;
@@ -275,7 +274,7 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
 
         {role === "SISWA" && (
           <Select
-            label={t("Filter Jurusan")}
+            label={t("Kelas/Rombel")}
             placeholder={t("Pilih kelas/rombel")}
             value={kelasReferensiId}
             onChange={(e) => setKelasReferensiId(e.target.value)}
@@ -286,6 +285,11 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
             ))}
           </Select>
         )}
+        {role === "SISWA" && (
+          <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+            {t("Siswa akan otomatis masuk ke kelas pembelajaran yang sesuai dengan rombel ini jika kelasnya sudah dibuat.")}
+          </p>
+        )}
 
         {role === "GURU" && (
           <Select label={t("Mapel")} placeholder={t("Pilih mapel")} value={mapelId} onChange={(e) => setMapelId(e.target.value)}>
@@ -295,10 +299,9 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
           </Select>
         )}
 
-        {/* Pilih Kelas (opsional) -- fitur Walas dihapus total dari sini */}
-        <div>
+        {role === "GURU" && <div>
           <label className="mb-1.5 block text-xs font-semibold text-foreground">
-            {t("Pilih Kelas (opsional, bisa lebih dari 1 — kosongkan kalau cuma mau simpan datanya dulu)")}
+            {t("Kelas yang diampu (opsional, bisa pilih lebih dari satu)")}
           </label>
           <select
             className="min-h-10 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
@@ -328,7 +331,7 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
               })}
             </div>
           )}
-        </div>
+        </div>}
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-foreground">

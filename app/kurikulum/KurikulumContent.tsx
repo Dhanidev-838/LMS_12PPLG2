@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import KelasCard, { KelasData } from "@/components/KelasCard";
+import type { KelasData } from "@/components/KelasCard";
 import { AkunData } from "@/components/AkunCard";
 import AsesmenCard, { AsesmenData } from "@/components/Asesmencard";
 import Button from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
 import { intlLocaleCodes } from "@/lib/i18n";
+import KelasDirectory from "@/components/kelas/KelasDirectory";
 
 const BRAND = "#6B85F6";
 
@@ -467,15 +468,7 @@ export default function KurikulumDashboard() {
           {!loading && activeTab === "KELAS" && (
             <div className="space-y-5">
               <PageHeader eyebrow={t("Pengelolaan akademik")} title={t("Daftar Kelas")} desc={t("Pantau kelas yang tersedia dan aktivitas belajar di setiap kelas.")} />
-              {kelasList.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("Belum ada kelas dibuat.")}</p>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {kelasList.map((k) => (
-                    <KelasCard key={k.id} data={k} isEditable={false} basePath="/kurikulum/kelas" />
-                  ))}
-                </div>
-              )}
+              <KelasDirectory kelasList={kelasList} basePath="/kurikulum/kelas" />
             </div>
           )}
 

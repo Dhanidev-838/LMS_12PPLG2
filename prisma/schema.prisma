@@ -103,10 +103,12 @@ model KelasReferensi {
   label     String   @unique
   jenjang   String
   tingkat   Int?
+  rombel    String?
   jurusanId String?
   jurusan   Jurusan? @relation(fields: [jurusanId], references: [id])
 
   siswa User[]
+  kelas Kelas?
 }
 
 // =========================
@@ -114,19 +116,20 @@ model KelasReferensi {
 // =========================
 
 model Kelas {
-  id          String   @id @default(cuid())
-  judul       String
-  deskripsi   String?
-  inviteToken String   @unique @default(cuid())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(cuid())
+  judul            String
+  deskripsi        String?
+  kelasReferensiId String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  siswa        KelasSiswa[]
-  guruMapel    KelasGuruMapel[]
-  pengumuman   Pengumuman[]
-  asesmenKelas AsesmenKelas[]
-  materiKelas  MateriKelas[]
-  tugasKelas   TugasKelas[]
+  kelasReferensi KelasReferensi?  @relation(fields: [kelasReferensiId], references: [id], onDelete: SetNull)
+  siswa          KelasSiswa[]
+  guruMapel      KelasGuruMapel[]
+  pengumuman     Pengumuman[]
+  asesmenKelas   AsesmenKelas[]
+  materiKelas    MateriKelas[]
+  tugasKelas     TugasKelas[]
 }
 
 model KelasSiswa {

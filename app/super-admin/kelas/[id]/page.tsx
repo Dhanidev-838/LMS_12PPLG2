@@ -20,6 +20,7 @@ import type { AsesmenData } from "@/components/Asesmencard";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
+import AddTeacherToClassModal from "@/components/kelas/AddTeacherToClassModal";
 import TranslateContent from "@/components/TranslateContent";
 
 interface SiswaDiKelas {
@@ -40,7 +41,6 @@ interface KelasDetail {
   id: string;
   judul: string;
   deskripsi: string | null;
-  inviteToken: string;
   siswa: SiswaDiKelas[];
   guruMapel: GuruDiKelas[];
   feed: FeedItem[];
@@ -59,9 +59,9 @@ export default function SuperAdminKelasDetailPage() {
 
   const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [expandedRombel, setExpandedRombel] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [showModalPengumuman, setShowModalPengumuman] = useState(false);
+  const [showTambahGuru, setShowTambahGuru] = useState(false);
   const [editingPengumuman, setEditingPengumuman] = useState<PengumumanData | null>(null);
   const [showModalAsesmen, setShowModalAsesmen] = useState(false);
   const [asesmenFixedTipe, setAsesmenFixedTipe] = useState<"KUIS" | "UJIAN">("KUIS");
@@ -116,13 +116,6 @@ export default function SuperAdminKelasDetailPage() {
     }
   }
 
-  function handleCopyInvite() {
-    if (!kelas) return;
-    navigator.clipboard.writeText(`${window.location.origin}/join/${kelas.inviteToken}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
   function openBuatQuiz() {
     setAsesmenFixedTipe("KUIS");
     setShowModalAsesmen(true);
@@ -157,6 +150,25 @@ export default function SuperAdminKelasDetailPage() {
     if (!(await showConfirm(t("Hapus tugas ini?")))) return;
     await fetch(`/api/tugas/${id}`, { method: "DELETE" });
     loadKelas();
+  }
+
+  async function handleRemoveTeacher(guruId: string) {
+    if (!(await showConfirm(t("Keluarkan guru ini dari kelas?")))) return;
+    try {
+      const response = await fetch(`/api/kelas/${encodeURIComponent(kelasId)}/guru`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guruId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        await showAlert(t(result.error ?? "Guru gagal dikeluarkan dari kelas."));
+        return;
+      }
+      await loadKelas();
+    } catch {
+      await showAlert(t("Guru gagal dikeluarkan dari kelas."));
+    }
   }
 
   function handleEditPengumuman(data: PengumumanData) {
@@ -221,17 +233,6 @@ export default function SuperAdminKelasDetailPage() {
               </p>
             )}
           </div>
-          <div className="w-full border-t border-border pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{t("Kode Kelas")}</p>
-            <p className="mt-1 break-all text-sm font-semibold text-foreground">{kelas.inviteToken}</p>
-            <button onClick={handleCopyInvite} className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:border-accent hover:bg-accent-subtle sm:w-auto">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <rect x="9" y="9" width="12" height="12" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-              </svg>
-              {copied ? t("Tersalin!") : t("Salin Link Undangan")}
-            </button>
-          </div>
         </div>
       </section>
 
@@ -251,6 +252,10 @@ export default function SuperAdminKelasDetailPage() {
 
       {section === "SISWA" && (
         <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-foreground">{t("Daftar Siswa")}</h2>
+            <p className="text-xs text-muted-foreground">{t("Keanggotaan siswa mengikuti kelas rombel akun secara otomatis.")}</p>
+          </div>
           {Object.keys(siswaGrouped).length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("Belum ada siswa di kelas ini.")}</p>
           ) : (
@@ -300,6 +305,10 @@ export default function SuperAdminKelasDetailPage() {
 
       {section === "GURU" && (
         <div className="mt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-foreground">{t("Daftar Guru")}</h2>
+            <Button size="sm" onClick={() => setShowTambahGuru(true)}>+ {t("Tambah Guru")}</Button>
+          </div>
           {Object.keys(guruGrouped).length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("Belum ada guru lain di kelas ini.")}</p>
           ) : (
@@ -308,17 +317,27 @@ export default function SuperAdminKelasDetailPage() {
                 <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{mapel}</p>
                 <div className="space-y-2">
                   {list.map((gm) => (
-                    <Link key={gm.id} href={`/profil/${gm.guru.id}`} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-3 hover:border-accent hover:bg-accent-subtle">
-                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-bold text-muted-foreground">
-                        {gm.guru.fotoProfil ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={gm.guru.fotoProfil} alt={gm.guru.nama} className="h-full w-full object-cover" />
-                        ) : (
-                          gm.guru.nama.charAt(0)
-                        )}
-                      </div>
-                      <p className="text-sm font-semibold text-foreground">{gm.guru.nama}</p><ClassMemberPresence isActive={gm.guru.isActive ?? false} t={t} />
-                    </Link>
+                    <div key={gm.id} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-3">
+                      <Link href={`/profil/${gm.guru.id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:text-accent-text">
+                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-bold text-muted-foreground">
+                          {gm.guru.fotoProfil ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={gm.guru.fotoProfil} alt={gm.guru.nama} className="h-full w-full object-cover" />
+                          ) : (
+                            gm.guru.nama.charAt(0)
+                          )}
+                        </div>
+                        <p className="truncate text-sm font-semibold text-foreground">{gm.guru.nama}</p>
+                      </Link>
+                      <ClassMemberPresence isActive={gm.guru.isActive ?? false} t={t} />
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveTeacher(gm.guru.id)}
+                        className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-danger hover:bg-danger-subtle"
+                      >
+                        {t("Hapus")}
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -446,6 +465,17 @@ export default function SuperAdminKelasDetailPage() {
         mode={editingPengumuman ? "edit" : "create"}
         initialData={editingPengumuman}
         kelasId={kelasId}
+      />
+
+      <AddTeacherToClassModal
+        open={showTambahGuru}
+        classId={kelasId}
+        existingAssignments={kelas.guruMapel.map((assignment) => ({
+          guruId: assignment.guru.id,
+          mapelId: assignment.mapel.id,
+        }))}
+        onClose={() => setShowTambahGuru(false)}
+        onSuccess={() => void loadKelas()}
       />
 
       <ModalBuatAsesmen

@@ -4,15 +4,10 @@ import { useEffect, useState } from "react";
 import Modal from "./ui/Modal";
 import { Input, Select, Textarea } from "./ui/Input";
 import Button from "./ui/Button";
-import Badge from "./ui/Badge";
 import { MateriData } from "./MateriCard";
 import { useLanguage } from "@/lib/i18n";
-import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
-
-interface KelasOption {
-  id: string;
-  label: string;
-}
+import { TranslatedOption } from "@/components/TranslateContent";
+import KelasTargetSelector from "@/components/kelas/KelasTargetSelector";
 
 interface ModalMateriProps {
   open: boolean;
@@ -31,7 +26,6 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
   const [deskripsi, setDeskripsi] = useState("");
   const [mapelId, setMapelId] = useState("");
   const [mapelList, setMapelList] = useState<{ id: string; nama: string }[]>([]);
-  const [kelasList, setKelasList] = useState<KelasOption[]>([]);
   const [selectedKelasIds, setSelectedKelasIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -39,13 +33,6 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
 
   useEffect(() => {
     if (!open) return;
-
-    fetch("/api/kelas")
-      .then((res) => res.json())
-      .then((data: { data?: { id: string; judul: string | null }[] }) =>
-        setKelasList((data.data ?? []).map((kelas) => ({ id: kelas.id, label: kelas.judul || "Tanpa Judul" })))
-      )
-      .catch(() => {});
 
     fetch("/api/mapel")
       .then(async (res) => {
@@ -76,10 +63,6 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
     }
     setError("");
   }, [open, mode, initialData]);
-
-  function toggleKelas(id: string) {
-    setSelectedKelasIds((prev) => (prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]));
-  }
 
   function isValidLink(value: string) {
     try {
@@ -212,37 +195,7 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
 
         <Textarea label={t("Deskripsi (opsional)")} value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} />
 
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-foreground">{t("Kelas Tujuan")}</label>
-          <select
-            className="min-h-10 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            value=""
-            onChange={(e) => e.target.value && toggleKelas(e.target.value)}
-          >
-            <option value="">+ {t("Tambah kelas")}</option>
-            {kelasList
-              .filter((k) => !selectedKelasIds.includes(k.id))
-              .map((k) => (
-                <TranslatedOption key={k.id} value={k.id} text={k.label} />
-              ))}
-          </select>
-
-          {selectedKelasIds.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {selectedKelasIds.map((id) => {
-                const k = kelasList.find((kk) => kk.id === id);
-                return (
-                  <Badge key={id} tone="brand" className="flex items-center gap-1">
-                    {k?.label && <TranslateContent text={k.label} textClassName="inline" />}
-                    <button type="button" onClick={() => toggleKelas(id)} className="cursor-pointer hover:text-danger">
-                      ×
-                    </button>
-                  </Badge>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <KelasTargetSelector value={selectedKelasIds} onChange={setSelectedKelasIds} disabled={loading} />
 
         {error && <p className="text-xs font-medium text-danger">{error}</p>}
 

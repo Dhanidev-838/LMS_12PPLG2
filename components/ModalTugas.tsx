@@ -5,21 +5,17 @@ import { useEffect, useState } from "react";
 import Modal from "./ui/Modal";
 import { Input, Select, Textarea } from "./ui/Input";
 import Button from "./ui/Button";
-import Badge from "./ui/Badge";
 import DeadlineField from "./DeadlineField";
 import { selectionFromDeadline, selectionToDeadlinePayload, type DeadlineSelection } from "@/lib/deadline";
 import { useLanguage } from "@/lib/i18n";
 import type { TugasData } from "./TugasCard";
-import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
+import { TranslatedOption } from "@/components/TranslateContent";
+import KelasTargetSelector from "@/components/kelas/KelasTargetSelector";
 
 interface LampiranInput {
   tipe: "FILE" | "LINK" | "VIDEO";
   url: string;
   judul?: string;
-}
-interface KelasOption {
-  id: string;
-  label: string;
 }
 interface MapelOption {
   id: string;
@@ -46,7 +42,6 @@ export default function ModalTugas({ open, onClose, onSuccess, mode, initialData
   const [uploadingLampiran, setUploadingLampiran] = useState(false);
   const [deadline, setDeadline] = useState<DeadlineSelection>({ mode: "none" });
 
-  const [kelasList, setKelasList] = useState<KelasOption[]>([]);
   const [mapelList, setMapelList] = useState<MapelOption[]>([]);
 
   const [loading, setLoading] = useState(false);
@@ -54,11 +49,6 @@ export default function ModalTugas({ open, onClose, onSuccess, mode, initialData
 
   useEffect(() => {
     if (!open) return;
-
-    fetch("/api/kelas")
-      .then((res) => res.json())
-      .then((data) => setKelasList((data.data ?? []).map((k: any) => ({ id: k.id, label: k.judul }))))
-      .catch(() => {});
 
     fetch("/api/mapel")
       .then(async (res) => {
@@ -89,10 +79,6 @@ export default function ModalTugas({ open, onClose, onSuccess, mode, initialData
     setLampiranUrl("");
     setError("");
   }, [open, mode, initialData, defaultKelasId]);
-
-  function toggleKelas(id: string) {
-    setSelectedKelasIds((prev) => (prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]));
-  }
 
   function handleAddLampiran() {
     const url = lampiranUrl.trim();
@@ -213,39 +199,10 @@ export default function ModalTugas({ open, onClose, onSuccess, mode, initialData
           startsWhen="Deadline dihitung sejak tugas dikirim ke kelas."
         />
 
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-foreground">
-            {t("Kirim ke Kelas")} {!defaultKelasId && mode === "create" && <span className="font-normal text-muted-foreground">({t("opsional")})</span>}
-          </label>
-          <select
-            className="min-h-10 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            value=""
-            onChange={(e) => e.target.value && toggleKelas(e.target.value)}
-          >
-            <option value="">+ {t("Tambah kelas")}</option>
-            {kelasList
-              .filter((k) => !selectedKelasIds.includes(k.id))
-              .map((k) => (
-                <TranslatedOption key={k.id} value={k.id} text={k.label} />
-              ))}
-          </select>
-
-          {selectedKelasIds.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {selectedKelasIds.map((id) => {
-                const k = kelasList.find((kk) => kk.id === id);
-                return (
-                  <Badge key={id} tone="brand" className="flex items-center gap-1">
-                    {k?.label && <TranslateContent text={k.label} textClassName="inline" />}
-                    <button type="button" onClick={() => toggleKelas(id)} className="cursor-pointer hover:text-danger">
-                      ×
-                    </button>
-                  </Badge>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {mode === "create" && !defaultKelasId && (
+          <p className="text-xs text-muted-foreground">{t("Kelas tujuan opsional saat membuat tugas; pilih rombel untuk mengirimnya.")}</p>
+        )}
+        <KelasTargetSelector value={selectedKelasIds} onChange={setSelectedKelasIds} disabled={loading} />
 
         {lampiranList.length > 0 && (
           <div className="space-y-2">

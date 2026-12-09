@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import KelasCard, { KelasData } from "@/components/KelasCard";
-import JoinClassForm from "@/components/JoinClassForm";
 import { useLanguage } from "@/lib/i18n";
 
 export default function GuruKelasPage() {
@@ -33,7 +32,6 @@ export default function GuruKelasPage() {
         <h1 className="mt-1 text-2xl font-bold text-foreground">{t("Kelas yang Diampu")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("Lihat kelas dan siswa yang menjadi tanggung jawabmu.")}</p>
       </div>
-      <JoinClassForm onSuccess={loadKelas} />
       {loading && <p className="mt-4 text-sm text-muted-foreground">{t("Memuat...")}</p>}
       {!loading && kelasList.length === 0 && <p className="mt-4 text-sm text-muted-foreground">{t("Anda belum mengajar di kelas manapun. Hubungi admin untuk ditugaskan ke kelas.")}</p>}
       {!loading && kelasList.length > 0 && (

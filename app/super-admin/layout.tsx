@@ -10,11 +10,12 @@ import { useAdminTheme } from "@/lib/use-admin-theme";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 
-type NavKey = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "ASESMEN" | "TUGAS" | "MATERI";
+type NavKey = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI";
 
 const MAIN_NAV: { key: NavKey; label: string; href: string }[] = [
   { key: "DASHBOARD", label: "Dashboard", href: "/super-admin" },
   { key: "KELAS", label: "Buat Kelas", href: "/super-admin/kelas" },
+  { key: "ROMBEL", label: "Kelas & Rombel", href: "/super-admin?tab=ROMBEL" },
   { key: "AKUN", label: "Daftar Akun", href: "/super-admin?tab=AKUN" },
   { key: "MAPEL", label: "Mata Pelajaran", href: "/super-admin?tab=MAPEL" },
   { key: "LAPORAN", label: "Laporan", href: "/super-admin?tab=LAPORAN" },
@@ -22,20 +23,17 @@ const MAIN_NAV: { key: NavKey; label: string; href: string }[] = [
 ];
 
 const LEARNING_NAV: { key: NavKey; label: string; href: string }[] = [
-  { key: "ASESMEN", label: "Asesmen", href: "/super-admin/asesmen" },
-  { key: "TUGAS", label: "Tugas", href: "/super-admin/tugas" },
   { key: "MATERI", label: "Materi", href: "/super-admin/materi" },
 ];
 
 const NAV_ICONS: Record<NavKey, React.ReactNode> = {
   DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
   KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
+  ROMBEL: <path d="M4 5h16M4 12h16M4 19h16M8 5v14m8-14v14" />,
   AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
   MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
   LAPORAN: <path d="M6 2h9l5 5v15H6V2Zm9 0v5h5M9 13h6M9 17h4" />,
   PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-  ASESMEN: <path d="M9 12l2 2 4-4m5 2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />,
-  TUGAS: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
   MATERI: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />,
 };
 
@@ -96,6 +94,14 @@ export default function SuperAdminLayout({
     if (href.includes("tab=PERFORMA") && pathname === "/super-admin/performa-akademik") return true;
     const path = href.split("?")[0];
     return pathname === path || (path !== "/super-admin" && pathname.startsWith(`${path}/`));
+  }
+
+  function currentSectionLabel() {
+    const activeItem = [...MAIN_NAV, ...LEARNING_NAV].find((item) => isActive(item.href));
+    if (activeItem) return activeItem.label;
+    if (pathname.startsWith("/super-admin/asesmen")) return "Asesmen";
+    if (pathname.startsWith("/super-admin/tugas")) return "Tugas";
+    return "Menu";
   }
 
   function renderNavItem(item: { key: NavKey; label: string; href: string }) {
@@ -162,7 +168,7 @@ export default function SuperAdminLayout({
             <p className="mb-4 px-2 pt-2 text-sm font-bold text-foreground">
               {t("Dashboard Super Admin")}
               <br />
-              <span className="text-accent-text">- {t([...MAIN_NAV, ...LEARNING_NAV].find((item) => isActive(item.href))?.label ?? "Menu")}</span>
+              <span className="text-accent-text">- {t(currentSectionLabel())}</span>
             </p>
             <nav className="flex flex-col gap-1">
               {MAIN_NAV.map(renderNavItem)}

@@ -40,7 +40,6 @@ interface KelasDetail {
   id: string;
   judul: string;
   deskripsi: string | null;
-  inviteToken: string;
   siswa: SiswaDiKelas[];
   guruMapel: GuruDiKelas[];
   feed: FeedItem[];
@@ -59,7 +58,6 @@ export default function GuruKelasDetailPage() {
 
   const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [expandedRombel, setExpandedRombel] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [showModalPengumuman, setShowModalPengumuman] = useState(false);
   const [editingPengumuman, setEditingPengumuman] = useState<PengumumanData | null>(null);
@@ -114,13 +112,6 @@ export default function GuruKelasDetailPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleCopyInvite() {
-    if (!kelas) return;
-    navigator.clipboard.writeText(`${window.location.origin}/join/${kelas.inviteToken}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
   }
 
   function openBuatQuiz() {
@@ -218,17 +209,6 @@ export default function GuruKelasDetailPage() {
                 <TranslateContent text={kelas.deskripsi} textClassName="block" />
               </p>
             )}
-          </div>
-          <div className="w-full border-t border-border pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#8290a3]">{t("Kode Kelas")}</p>
-            <p className="mt-1 break-all text-sm font-semibold text-foreground">{kelas.inviteToken}</p>
-            <button onClick={handleCopyInvite} className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-2 border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-[#f7f8fb] sm:w-auto">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <rect x="9" y="9" width="12" height="12" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-              </svg>
-              {copied ? t("Tersalin!") : t("Salin Link Undangan")}
-            </button>
           </div>
         </div>
       </section>

@@ -10,6 +10,7 @@ import RolePageHero from "@/components/shared/RolePageHero";
 import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
+import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 
 
 export function TugasManager() {
@@ -93,6 +94,7 @@ export function TugasManager() {
         </select>
       </RolePageHero>
 
+      <BulkDeleteControls resources={["tugas"]} onComplete={() => void loadTugas()} />
       {loading ? (
         <p className="mt-4 text-sm text-muted-foreground">{t("Memuat...")}</p>
       ) : (

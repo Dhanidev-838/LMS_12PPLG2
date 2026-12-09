@@ -18,6 +18,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const kelas = await db.kelas.findUnique({
       where: { id },
       include: {
+        kelasReferensi: { include: { jurusan: true } },
         siswa: { include: { siswa: { include: { kelasReferensi: true } } } },
         guruMapel: { include: { guru: true, mapel: true } },
       },
@@ -197,6 +198,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const { id } = await params;
     const body = await req.json();
     const { judul, deskripsi } = body;
+    const existing = await db.kelas.findUnique({
+      where: { id },
+      select: { kelasReferensiId: true, judul: true },
+    });
+    if (!existing) return NextResponse.json({ error: "Kelas tidak ditemukan." }, { status: 404 });
+    if (existing.kelasReferensiId && judul && judul !== existing.judul) {
+      return NextResponse.json({ error: "Nama kelas mengikuti nama kelas rombel terdaftar." }, { status: 400 });
+    }
 
     const kelas = await db.kelas.update({
       where: { id },

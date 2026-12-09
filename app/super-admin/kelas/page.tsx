@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import KelasCard, { KelasData } from "@/components/KelasCard";
 import ModalKelas from "@/components/ModalKelas";
+import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
+import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 
 export default function SuperAdminKelasPage() {
   const { t } = useLanguage();
@@ -13,6 +15,7 @@ export default function SuperAdminKelasPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [showCreateRombelModal, setShowCreateRombelModal] = useState(false);
   const [editingKelas, setEditingKelas] = useState<KelasData | null>(null);
 
   async function loadKelas() {
@@ -33,8 +36,7 @@ export default function SuperAdminKelasPage() {
   }
 
   function openCreate() {
-    setEditingKelas(null);
-    setShowModal(true);
+    setShowCreateRombelModal(true);
   }
 
   function openEdit(kelas: KelasData) {
@@ -67,6 +69,7 @@ export default function SuperAdminKelasPage() {
 
   return (
     <div>
+      <BulkDeleteControls resources={["kelas"]} onComplete={() => void loadKelas()} />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Manajemen Kelas")}</p>
@@ -98,11 +101,16 @@ export default function SuperAdminKelasPage() {
         </div>
       )}
       <ModalKelas
-        open={showModal}
-        onClose={() => setShowModal(false)}
+        open={showModal && Boolean(editingKelas)}
+        onClose={() => { setShowModal(false); setEditingKelas(null); }}
         onSuccess={() => void loadKelas()}
-        mode={editingKelas ? "edit" : "create"}
+        mode="edit"
         initialData={editingKelas}
+      />
+      <ModalTambahKelasRombel
+        open={showCreateRombelModal}
+        onClose={() => setShowCreateRombelModal(false)}
+        onSuccess={() => void loadKelas()}
       />
     </div>
   );

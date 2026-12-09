@@ -8,6 +8,7 @@ import ModalBuatAsesmen from "@/components/Modalbuatasesmen";
 import ModalEditAsesmen from "@/components/ModalEditAsesmen";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
+import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 
 type StatusFilter = "SEMUA" | "PROSES" | "SELESAI";
 
@@ -136,6 +137,7 @@ export function AsesmenManager() {
         <Button onClick={() => setShowModal(true)}>+ {t("Buat Asesmen")}</Button>
       </div>
 
+      <BulkDeleteControls resources={["asesmen"]} onComplete={() => void loadAsesmen()} />
       {loading ? (
         <p className="mt-4 text-sm text-muted-foreground">{t("Memuat...")}</p>
       ) : asesmenList.length === 0 ? (

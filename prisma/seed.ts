@@ -166,13 +166,15 @@ async function main() {
 
   console.log("Seeding kelas referensi...");
   for (const kr of kelasReferensiSeed) {
+    const rombel = kr.tingkat === null ? null : kr.label.trim().split(/\s+/).pop() ?? null;
     await db.kelasReferensi.upsert({
       where: { label: kr.label },
-      update: {},
+      update: { rombel },
       create: {
         label: kr.label,
         jenjang: kr.jenjang,
         tingkat: kr.tingkat,
+        rombel,
         jurusanId: kr.jurusan ? jurusanMap[kr.jurusan] : null,
       },
     });

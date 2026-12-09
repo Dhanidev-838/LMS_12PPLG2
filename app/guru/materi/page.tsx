@@ -8,6 +8,7 @@ import RolePageHero from "@/components/shared/RolePageHero";
 import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
+import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 
 
 interface KelasOption {
@@ -107,6 +108,7 @@ export default function GuruMateriPage() {
         </select>
       </RolePageHero>
 
+      <BulkDeleteControls resources={["materi"]} onComplete={() => void loadMateri()} />
       {error && <p className="mt-4 border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {loading ? (
         <p className="mt-6 text-sm text-muted-foreground">{t("Memuat materi...")}</p>
