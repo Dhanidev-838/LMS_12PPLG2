@@ -25,6 +25,7 @@ import TranslateContent, { TranslatedOption } from "@/components/TranslateConten
 import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
 import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
+import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "var(--accent)";
 
@@ -117,6 +118,7 @@ export default function AdminDashboard() {
   const [akunMode, setAkunMode] = useState<"create" | "edit">("create");
   const [akunDefaultRole, setAkunDefaultRole] = useState<"SISWA" | "GURU">("SISWA");
   const [editingAkun, setEditingAkun] = useState<any>(null);
+  const [bulkImportRole, setBulkImportRole] = useState<AccountRole | null>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -650,7 +652,18 @@ export default function AdminDashboard() {
                 eyebrow="Manajemen akun"
                 title={t("Daftar Akun")}
                 desc="Kelola akun siswa dan guru dari satu tempat."
-                action={<Button size="sm" onClick={() => openBuatAkun(accountRole)}>{accountRole === "SISWA" ? `+ ${t("Tambah Siswa")}` : `+ ${t("Tambah Guru")}`}</Button>}
+                action={
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={`/api/bulk-import?export=${accountRole}`}
+                      className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-foreground hover:bg-surface-muted"
+                    >
+                      {t("Ekspor Excel")}
+                    </a>
+                    <Button size="sm" variant="outline" onClick={() => setBulkImportRole(accountRole)}>{t("Impor dari Excel")}</Button>
+                    <Button size="sm" onClick={() => openBuatAkun(accountRole)}>{accountRole === "SISWA" ? `+ ${t("Tambah Siswa")}` : `+ ${t("Tambah Guru")}`}</Button>
+                  </div>
+                }
               />
               <div className="inline-flex rounded-lg border border-border bg-surface p-1" role="group" aria-label={t("Pilih jenis akun")}>
                 {(["SISWA", "GURU"] as AccountRole[]).map((role) => (
@@ -837,6 +850,14 @@ export default function AdminDashboard() {
         mode={akunMode}
         defaultRole={akunDefaultRole}
         initialData={editingAkun}
+      />
+      <BulkImportDialog
+        open={bulkImportRole !== null}
+        onClose={() => setBulkImportRole(null)}
+        onComplete={() => void loadTabData("AKUN")}
+        kind={bulkImportRole ?? "SISWA"}
+        title={bulkImportRole === "GURU" ? "Guru" : "Siswa"}
+        accountNote="Password awal siswa memakai NIS dan guru memakai NIK; keduanya wajib diganti saat login pertama. Guru hasil impor belum otomatis mendapat penugasan kelas atau mapel."
       />
     </div>
   );

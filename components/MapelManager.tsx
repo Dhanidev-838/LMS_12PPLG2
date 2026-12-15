@@ -7,6 +7,7 @@ import Modal from "@/components/ui/Modal";
 import { showConfirm } from "@/lib/dialog";
 import { intlLocaleCodes, useLanguage } from "@/lib/i18n";
 import TranslateContent from "@/components/TranslateContent";
+import BulkImportDialog from "@/components/BulkImportDialog";
 
 type MapelAssignment = {
   guru: { id: string; nama: string };
@@ -57,6 +58,7 @@ export default function MapelManager() {
   const [assignmentLoading, setAssignmentLoading] = useState(false);
   const [assignmentBusy, setAssignmentBusy] = useState(false);
   const [assignmentError, setAssignmentError] = useState("");
+  const [showBulkImport, setShowBulkImport] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -254,6 +256,15 @@ export default function MapelManager() {
         </label>
         <Button type="submit" disabled={busy}>{busy ? t("Menyimpan...") : t("Tambah mapel")}</Button>
       </form>
+      <div className="flex justify-end gap-2">
+        <a
+          href="/api/bulk-import?export=MAPEL"
+          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-muted"
+        >
+          {t("Ekspor Excel")}
+        </a>
+        <Button type="button" variant="outline" onClick={() => setShowBulkImport(true)}>{t("Input sederet / Impor Excel")}</Button>
+      </div>
 
       {error && <p role="alert" className="rounded-[var(--radius-control)] border border-danger bg-danger-subtle p-3 text-sm text-danger">{t(error)}</p>}
 
@@ -370,6 +381,14 @@ export default function MapelManager() {
           </div>
         </form>
       </Modal>
+      <BulkImportDialog
+        open={showBulkImport}
+        onClose={() => setShowBulkImport(false)}
+        onComplete={() => void refresh()}
+        kind="MAPEL"
+        title="Mata Pelajaran"
+        allowBulkNames
+      />
     </div>
   );
 }

@@ -260,7 +260,7 @@ export default function ModalAkun({ open, onClose, onSuccess, mode, defaultRole 
             onChange={(e) => setTanggalLahir(e.target.value)}
             required
           />
-          <Select label={t("Jenis Kelamin (opsional)")} placeholder={t("Pilih")} value={jenisKelamin} onChange={(e) => setJenisKelamin(e.target.value)}>
+          <Select label={t("Jenis Kelamin")} placeholder={t("Pilih")} value={jenisKelamin} onChange={(e) => setJenisKelamin(e.target.value)}>
             <option value="Laki Laki">{t("Laki Laki")}</option>
             <option value="Perempuan">{t("Perempuan")}</option>
           </Select>

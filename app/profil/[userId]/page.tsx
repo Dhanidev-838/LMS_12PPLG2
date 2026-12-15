@@ -296,10 +296,10 @@ export default function ProfilPage() {
               {me?.role === "SUPER_ADMIN" && (
                 <div className="mt-3 border-t border-border pt-3">
                   <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Ruang Pembelajaran")}</p>
-                  {(["ASESMEN", "TUGAS", "MATERI"] as GuruSiswaNav[]).map((nav) => (
+                  {(["MATERI"] as GuruSiswaNav[]).map((nav) => (
                     <Link key={nav} href={`/super-admin/${nav.toLowerCase()}`} onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground">
                       <GuruSiswaIcon nav={nav} />
-                      {t(nav === "ASESMEN" ? "Asesmen" : nav === "TUGAS" ? "Tugas" : "Materi")}
+                      {t("Materi")}
                     </Link>
                   ))}
                 </div>

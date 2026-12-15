@@ -6,6 +6,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
+import BulkImportDialog from "@/components/BulkImportDialog";
 
 interface Jurusan {
   id: string;
@@ -55,6 +56,8 @@ export default function KelasRombelManager() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showJurusanImport, setShowJurusanImport] = useState(false);
+  const [showRombelImport, setShowRombelImport] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -192,9 +195,15 @@ export default function KelasRombelManager() {
       {error && <p role="alert" className="rounded-lg border border-danger bg-danger-subtle p-3 text-sm text-danger">{t(error)}</p>}
 
       <section className="space-y-4 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
-        <div>
-          <h2 className="text-base font-bold text-foreground">{t("Jurusan")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("Contoh: PPLG, DKV, atau Perhotelan.")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-foreground">{t("Jurusan")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("Contoh: PPLG, DKV, atau Perhotelan.")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/bulk-import?export=JURUSAN" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-surface-muted">{t("Ekspor Excel")}</a>
+            <Button type="button" size="sm" variant="outline" onClick={() => setShowJurusanImport(true)}>{t("Input sederet / Impor Excel")}</Button>
+          </div>
         </div>
         <form onSubmit={saveJurusan} className="flex flex-col gap-2 sm:flex-row">
           <Input
@@ -230,9 +239,15 @@ export default function KelasRombelManager() {
       </section>
 
       <section className="space-y-4 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
-        <div>
-          <h2 className="text-base font-bold text-foreground">{t("Kelas dan rombel")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("Nama dibuat otomatis, misalnya 12 PPLG 2.")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-foreground">{t("Kelas dan rombel")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("Nama dibuat otomatis, misalnya 12 PPLG 2.")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/bulk-import?export=ROMBEL" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-surface-muted">{t("Ekspor Excel")}</a>
+            <Button type="button" size="sm" variant="outline" onClick={() => setShowRombelImport(true)}>{t("Impor Rombel dari Excel")}</Button>
+          </div>
         </div>
         <form onSubmit={saveRombel} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Select label={t("Jenjang")} value={jenjang} onChange={(event) => setJenjang(event.target.value)}>
@@ -270,6 +285,21 @@ export default function KelasRombelManager() {
           ))}
         </div>
       </section>
+      <BulkImportDialog
+        open={showJurusanImport}
+        onClose={() => setShowJurusanImport(false)}
+        onComplete={() => void refresh()}
+        kind="JURUSAN"
+        title="Jurusan"
+        allowBulkNames
+      />
+      <BulkImportDialog
+        open={showRombelImport}
+        onClose={() => setShowRombelImport(false)}
+        onComplete={() => void refresh()}
+        kind="ROMBEL"
+        title="Kelas dan Rombel"
+      />
     </div>
   );
 }

@@ -27,6 +27,7 @@ import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 import KelasRombelManager from "@/components/kelas/KelasRombelManager";
 import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
+import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "#6B85F6";
 
@@ -138,6 +139,7 @@ export default function AdminDashboard() {
   const [akunMode, setAkunMode] = useState<"create" | "edit">("create");
   const [akunDefaultRole, setAkunDefaultRole] = useState<"SISWA" | "GURU">("SISWA");
   const [editingAkun, setEditingAkun] = useState<any>(null);
+  const [bulkImportRole, setBulkImportRole] = useState<"SISWA" | "GURU" | null>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -742,7 +744,7 @@ export default function AdminDashboard() {
                 title={t("Daftar Akun")}
                 desc="Akun siswa, guru, dan pengelola sekolah dalam satu tempat."
                 action={accountRole === "SISWA" || accountRole === "GURU"
-                  ? <Button size="sm" onClick={() => openBuatAkun(accountRole)}>{accountRole === "SISWA" ? `+ ${t("Tambah Siswa")}` : `+ ${t("Tambah Guru")}`}</Button>
+                  ? <div className="flex flex-wrap gap-2"><a href={`/api/bulk-import?export=${accountRole}`} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-foreground hover:bg-surface-muted">{t("Ekspor Excel")}</a><Button size="sm" variant="outline" onClick={() => setBulkImportRole(accountRole)}>{t("Impor dari Excel")}</Button><Button size="sm" onClick={() => openBuatAkun(accountRole)}>{accountRole === "SISWA" ? `+ ${t("Tambah Siswa")}` : `+ ${t("Tambah Guru")}`}</Button></div>
                   : accountRole !== "SUPER_ADMIN" && !staffLoadError && !staffList.some((account) => account.role === accountRole)
                     ? <Button size="sm" onClick={openBuatStaff}>+ {t("Tambah")} {t(ACCOUNT_ROLES.find(({ value }) => value === accountRole)?.label ?? "Pengelola")}</Button>
                     : undefined}
@@ -956,6 +958,14 @@ export default function AdminDashboard() {
         mode={akunMode}
         defaultRole={akunDefaultRole}
         initialData={editingAkun}
+      />
+      <BulkImportDialog
+        open={bulkImportRole !== null}
+        onClose={() => setBulkImportRole(null)}
+        onComplete={() => void loadTabData("AKUN")}
+        kind={bulkImportRole ?? "SISWA"}
+        title={bulkImportRole === "GURU" ? "Guru" : "Siswa"}
+        accountNote="Password awal siswa memakai NIS dan guru memakai NIK; keduanya wajib diganti saat login pertama. Guru hasil impor belum otomatis mendapat penugasan kelas atau mapel."
       />
       <Modal open={showStaffModal} onClose={() => setShowStaffModal(false)} title={`${t("Tambah Akun")} ${t(ACCOUNT_ROLES.find(({ value }) => value === accountRole)?.label ?? "Pengelola")}`}>
         <form onSubmit={(event) => void handleCreateStaff(event)} className="space-y-4">
