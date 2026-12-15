@@ -10,6 +10,7 @@ import ModalBuatSoal from "@/components/ModalBuatSoal";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import TranslateContent, { TranslatedChoice } from "@/components/TranslateContent";
+import AssessmentImportDialog from "@/components/AssessmentImportDialog";
 
 interface OpsiJawaban {
   id: string;
@@ -57,6 +58,7 @@ export function AsesmenDetailContent({ basePath = "/guru/asesmen" }: { basePath?
   const [durasiInput, setDurasiInput] = useState("");
 
   const [finalizing, setFinalizing] = useState(false);
+  const [showAssessmentImport, setShowAssessmentImport] = useState(false);
 
   useEffect(() => {
     loadAsesmen();
@@ -228,10 +230,15 @@ export function AsesmenDetailContent({ basePath = "/guru/asesmen" }: { basePath?
       {/* Baris 1: aksi soal + pencarian */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {isEditable && (
-          <Button size="sm" onClick={openBuatSoal}>
-            {currentSoal ? t("Edit Soal") : `+ ${t("Buat Soal")}`}
-          </Button>
+          <>
+            <Button size="sm" onClick={openBuatSoal}>
+              {currentSoal ? t("Edit Soal") : `+ ${t("Buat Soal")}`}
+            </Button>
+          </>
         )}
+        <Button size="sm" variant="outline" onClick={() => setShowAssessmentImport(true)}>
+          {t("Impor / Ekspor Soal")}
+        </Button>
         <Link
           href={`${basePath}/${asesmenId}/jawaban`}
           className="inline-flex items-center justify-center rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent hover:text-accent-text"
@@ -438,6 +445,12 @@ export function AsesmenDetailContent({ basePath = "/guru/asesmen" }: { basePath?
         )}
       </Modal>
 
+      <AssessmentImportDialog
+        open={showAssessmentImport}
+        onClose={() => setShowAssessmentImport(false)}
+        onComplete={() => void loadAsesmen()}
+        asesmenId={asesmenId}
+      />
       <ModalBuatSoal open={showModalSoal} onClose={() => setShowModalSoal(false)} onSuccess={loadAsesmen} asesmenId={asesmenId} mode={editingSoal ? "edit" : "create"} initialData={editingSoal} />
     </div>
   );
