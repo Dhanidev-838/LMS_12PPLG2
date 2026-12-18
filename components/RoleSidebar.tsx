@@ -4,6 +4,7 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 export type RoleSidebarRole = "ADMIN" | "SUPER_ADMIN" | "KEPSEK" | "KURIKULUM" | "GURU" | "SISWA";
 export type RoleSidebarKey =
@@ -39,6 +40,7 @@ interface NavItem {
   key: RoleSidebarKey;
   label: string;
   href: string;
+  mobileSecondary?: boolean;
 }
 
 const ICON_PATHS: Record<RoleSidebarKey, React.ReactNode> = {
@@ -81,8 +83,13 @@ function configForRole(role: RoleSidebarRole, profileHref: string): NavItem[] {
   }
   const base = role === "GURU" ? "/guru" : "/siswa";
   return [
-    { key: "PERFORMA", label: "Performa Akademik", href: `${base}/performa-akademik` },
-    { key: "PROFILE", label: "Profile", href: profileHref },
+    { key: "DASHBOARD", label: "Dashboard", href: base },
+    { key: "KELAS", label: "Kelas", href: `${base}/kelas` },
+    { key: "ASESMEN", label: "Asesmen", href: `${base}/asesmen` },
+    { key: "TUGAS", label: "Tugas", href: `${base}/tugas` },
+    { key: "MATERI", label: "Materi", href: `${base}/materi` },
+    { key: "PERFORMA", label: "Performa Akademik", href: `${base}/performa-akademik`, mobileSecondary: true },
+    { key: "PROFILE", label: "Profile", href: profileHref, mobileSecondary: true },
   ];
 }
 
@@ -127,7 +134,7 @@ export default function RoleSidebar({
         <span>{t(item.label)}</span>
       </>
     );
-    const className = `flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${active ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`;
+    const className = `${item.mobileSecondary ? "flex" : "hidden lg:flex"} w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${active ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`;
 
     if (onNavigate) {
       return (
@@ -154,6 +161,7 @@ export default function RoleSidebar({
   }
 
   return (
+    <>
     <aside
       aria-label={ariaLabel ?? t("Navigasi")}
       className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] shrink-0 overflow-x-hidden overflow-y-auto bg-background p-0 shadow-lg transition-[transform,width,padding] duration-300 ease-out ${open ? "visible translate-x-0" : "invisible -translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${collapsed ? "lg:invisible lg:w-0 lg:border-0 lg:p-0" : "lg:visible lg:w-80"}`}
@@ -186,5 +194,14 @@ export default function RoleSidebar({
         </Button>
       </div>
     </aside>
+    {!open && (
+      <MobileBottomNav
+        role={role}
+        activeKey={activeKey ?? "DASHBOARD"}
+        onNavigate={onNavigate}
+        onLinkClick={onLinkClick}
+      />
+    )}
+    </>
   );
 }

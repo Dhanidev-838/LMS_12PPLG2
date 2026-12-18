@@ -356,9 +356,6 @@ export default function AdminDashboard() {
       <header className="sticky top-0 z-40 border-b border-border bg-surface">
         <div className="flex h-[68px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setShowFeedback(true)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted">
-              {t("Masukan")}
-            </button>
             <button
               onClick={toggleSidebar}
               aria-label={t("Toggle sidebar")}
@@ -375,6 +372,17 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowFeedback(true)}
+              aria-label={t("Masukan")}
+              title={t("Masukan")}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+            </button>
             <ThemeToggle
               theme={theme}
               onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
