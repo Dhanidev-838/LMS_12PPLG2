@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { existsSync, readFileSync } from "node:fs";
 
 // driver adapter butuh config koneksi manual, bukan DATABASE_URL langsung
 const sslEnabled = process.env.DB_SSL === "true";
@@ -7,6 +8,18 @@ const sslCa = process.env.DB_SSL_CA;
 
 if (sslEnabled && !sslCa) {
   throw new Error("DB_SSL_CA is required when DB_SSL=true");
+}
+
+const sslCaContent = sslEnabled
+  ? sslCa?.includes("BEGIN CERTIFICATE")
+    ? sslCa
+    : existsSync(sslCa ?? "")
+      ? readFileSync(sslCa ?? "", "utf8")
+      : undefined
+  : undefined;
+
+if (sslEnabled && !sslCaContent) {
+  throw new Error("DB_SSL_CA must contain PEM data or point to an existing PEM file");
 }
 
 const adapter = new PrismaMariaDb({
@@ -18,7 +31,7 @@ const adapter = new PrismaMariaDb({
   connectionLimit: 5,
   connectTimeout: 15000,
   acquireTimeout: 20000,
-  ssl: sslEnabled ? { ca: sslCa, rejectUnauthorized: true } : undefined,
+  ssl: sslEnabled ? { ca: sslCaContent, rejectUnauthorized: true } : undefined,
 });
 
 // biar gak bikin instance baru tiap hot-reload pas dev

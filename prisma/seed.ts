@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
+import { existsSync, readFileSync } from "node:fs";
 
 const sslEnabled = process.env.DB_SSL === "true";
 const sslCa = process.env.DB_SSL_CA;
@@ -10,13 +11,25 @@ if (sslEnabled && !sslCa) {
   throw new Error("DB_SSL_CA is required when DB_SSL=true");
 }
 
+const sslCaContent = sslEnabled
+  ? sslCa?.includes("BEGIN CERTIFICATE")
+    ? sslCa
+    : existsSync(sslCa ?? "")
+      ? readFileSync(sslCa ?? "", "utf8")
+      : undefined
+  : undefined;
+
+if (sslEnabled && !sslCaContent) {
+  throw new Error("DB_SSL_CA must contain PEM data or point to an existing PEM file");
+}
+
 const adapter = new PrismaMariaDb({
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: Number(process.env.DB_PORT ?? 3306),
   user: process.env.DB_USER ?? "root",
   password: process.env.DB_PASSWORD ?? "",
   database: process.env.DB_NAME ?? "Classify",
-  ssl: sslEnabled ? { ca: sslCa, rejectUnauthorized: true } : undefined,
+  ssl: sslEnabled ? { ca: sslCaContent, rejectUnauthorized: true } : undefined,
 });
 
 const db = new PrismaClient({ adapter });
