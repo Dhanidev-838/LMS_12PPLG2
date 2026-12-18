@@ -9,7 +9,6 @@ import ThemeToggle from "@/components/shared/theme-toggle";
 import { useLanguage } from "@/lib/i18n";
 import RoleSidebar from "@/components/RoleSidebar";
 import FeedbackDialog from "@/components/FeedbackDialog";
-import MobileBottomNav from "@/components/MobileBottomNav";
 
 export default function GuruLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -112,8 +111,6 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto w-full max-w-5xl">{children}</div>
         </main>
       </div>
-      <MobileBottomNav role="GURU" activeKey={activeKey} />
-
       <footer className="border-t border-border bg-surface px-4 py-5 pb-24 text-center text-xs text-muted-foreground sm:px-6 lg:pb-5">
         © 2026 Classify. {t("Sistem pembelajaran yang lebih terarah.")}
       </footer>

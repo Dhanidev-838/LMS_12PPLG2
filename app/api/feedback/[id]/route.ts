@@ -36,3 +36,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: message }, { status });
   }
 }
+
+export async function DELETE(_request: NextRequest, { params }: Params) {
+  try {
+    const session = await getSession();
+    requireRole(session, FULL_CRUD_ADMIN);
+    const { id } = await params;
+    const existing = await db.feedback.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) return NextResponse.json({ error: "Masukan tidak ditemukan." }, { status: 404 });
+    await db.feedback.delete({ where: { id } });
+    return NextResponse.json({ message: "Masukan berhasil dihapus." });
+  } catch (error: unknown) {
+    const name = error instanceof Error ? error.name : "";
+    const message = error instanceof Error ? error.message : "Terjadi kesalahan.";
+    const status = name === "UnauthorizedError" ? 401 : name === "ForbiddenError" ? 403 : 500;
+    return NextResponse.json({ error: message }, { status });
+  }
+}

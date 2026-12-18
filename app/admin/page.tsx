@@ -420,6 +420,7 @@ export default function AdminDashboard() {
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          onFeedback={() => setShowFeedback(true)}
           onNavigate={(key) => setActiveTab(key as Tab)}
           dashboardLabel="Dashboard Admin"
           ariaLabel={t("Navigasi admin")}

@@ -468,6 +468,7 @@ export default function AdminDashboard() {
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          onFeedback={() => setShowFeedback(true)}
           onNavigate={(key) => {
             if (key === "MATERI" || key === "ASESMEN" || key === "TUGAS") {
               router.push(key === "MATERI" ? "/super-admin/materi" : `/super-admin/${key.toLowerCase()}`);

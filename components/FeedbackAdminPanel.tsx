@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { useLanguage } from "@/lib/i18n";
+import { showConfirm } from "@/lib/dialog";
 
 interface FeedbackRow {
   id: string;
@@ -59,6 +60,23 @@ export default function FeedbackAdminPanel() {
     } finally {
       setBusyId("");
     }
+
+  }
+
+  async function remove(id: string) {
+    if (!(await showConfirm(t("Hapus masukan ini?")))) return;
+    setBusyId(id);
+    setError("");
+    try {
+      const response = await fetch(`/api/feedback/${id}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Masukan gagal dihapus.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Masukan gagal dihapus.");
+    } finally {
+      setBusyId("");
+    }
   }
 
   if (loading) return <p className="text-sm text-muted-foreground">{t("Memuat masukan...")}</p>;
@@ -89,6 +107,7 @@ export default function FeedbackAdminPanel() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" loading={busyId === item.id} onClick={() => void update(item.id, "DIPROSES")}>{t("Proses")}</Button>
             <Button size="sm" loading={busyId === item.id} onClick={() => void update(item.id, "SELESAI")}>{t("Selesaikan")}</Button>
+            <Button size="sm" variant="danger" loading={busyId === item.id} onClick={() => void remove(item.id)}>{t("Hapus")}</Button>
           </div>
         </article>
       ))}

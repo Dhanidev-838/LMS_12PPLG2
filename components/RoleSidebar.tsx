@@ -61,24 +61,24 @@ function configForRole(role: RoleSidebarRole, profileHref: string): NavItem[] {
   if (role === "ADMIN" || role === "SUPER_ADMIN") {
     const base = role === "ADMIN" ? "/admin" : "/super-admin";
     return [
-      { key: "DASHBOARD", label: "Dashboard", href: `${base}?tab=DASHBOARD` },
-      { key: "KELAS", label: role === "SUPER_ADMIN" ? "Buat Kelas" : "Buat Kelas", href: `${base}?tab=KELAS` },
-      ...(role === "SUPER_ADMIN" ? [{ key: "ROMBEL" as const, label: "Kelas & Rombel", href: `${base}?tab=ROMBEL` }] : []),
-      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN` },
-      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL` },
-      { key: "LAPORAN", label: "Laporan", href: `${base}?tab=LAPORAN` },
-      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA` },
+      { key: "DASHBOARD", label: "Dashboard", href: `${base}?tab=DASHBOARD`, mobileSecondary: true },
+      { key: "KELAS", label: "Buat Kelas", href: `${base}?tab=KELAS`, mobileSecondary: true },
+      ...(role === "SUPER_ADMIN" ? [{ key: "ROMBEL" as const, label: "Kelas & Rombel", href: `${base}?tab=ROMBEL`, mobileSecondary: true }] : []),
+      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN`, mobileSecondary: true },
+      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL`, mobileSecondary: true },
+      { key: "LAPORAN", label: "Laporan", href: `${base}?tab=LAPORAN`, mobileSecondary: true },
+      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA`, mobileSecondary: true },
     ];
   }
   if (role === "KEPSEK" || role === "KURIKULUM") {
     const base = role === "KEPSEK" ? "/kepsek" : "/kurikulum";
     return [
-      { key: "DASHBOARD", label: "Dashboard", href: base },
-      { key: "KELAS", label: "Kelas", href: `${base}?tab=KELAS` },
-      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN` },
-      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL` },
-      { key: "ASESMEN", label: "Asesmen", href: `${base}?tab=ASESMEN` },
-      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA` },
+      { key: "DASHBOARD", label: "Dashboard", href: base, mobileSecondary: true },
+      { key: "KELAS", label: "Kelas", href: `${base}?tab=KELAS`, mobileSecondary: true },
+      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN`, mobileSecondary: true },
+      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL`, mobileSecondary: true },
+      { key: "ASESMEN", label: "Asesmen", href: `${base}?tab=ASESMEN`, mobileSecondary: true },
+      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA`, mobileSecondary: true },
     ];
   }
   const base = role === "GURU" ? "/guru" : "/siswa";
@@ -120,9 +120,9 @@ export default function RoleSidebar({
   const items = configForRole(role, profileHref);
   const learningItems = role === "SUPER_ADMIN"
     ? [
-        { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi" },
-        { key: "ASESMEN" as const, label: "Asesmen", href: "/super-admin/asesmen" },
-        { key: "TUGAS" as const, label: "Tugas", href: "/super-admin/tugas" },
+        { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi", mobileSecondary: true },
+        { key: "ASESMEN" as const, label: "Asesmen", href: "/super-admin/asesmen", mobileSecondary: true },
+        { key: "TUGAS" as const, label: "Tugas", href: "/super-admin/tugas", mobileSecondary: true },
       ]
     : [];
 
