@@ -62,7 +62,7 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
       setSelectedKelasIds([]);
     }
     setError("");
-  }, [open, mode, initialData]);
+  }, [open, mode, initialData, t]);
 
   function isValidLink(value: string) {
     try {
@@ -98,10 +98,6 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
     e.preventDefault();
     setError("");
 
-    if (selectedKelasIds.length === 0) {
-      setError(t("Pilih minimal 1 kelas tujuan."));
-      return;
-    }
     if (sumber === "LINK" && !isValidLink(url.trim())) {
       setError(t("Masukkan link yang diawali http:// atau https://."));
       return;
@@ -195,7 +191,11 @@ export default function ModalMateri({ open, onClose, onSuccess, mode, initialDat
 
         <Textarea label={t("Deskripsi (opsional)")} value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} />
 
-        <KelasTargetSelector value={selectedKelasIds} onChange={setSelectedKelasIds} disabled={loading} />
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-foreground">{t("Kelas tujuan (opsional)")}</p>
+          <KelasTargetSelector value={selectedKelasIds} onChange={setSelectedKelasIds} disabled={loading} />
+          <p className="mt-1 text-xs text-muted-foreground">{t("Kosongkan jika materi akan dikirim ke kelas nanti.")}</p>
+        </div>
 
         {error && <p className="text-xs font-medium text-danger">{error}</p>}
 

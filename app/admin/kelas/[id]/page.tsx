@@ -16,54 +16,12 @@ import TugasCard from "@/components/TugasCard";
 import MateriCard from "@/components/MateriCard";
 import KelasFeedFilter, { KelasFeedFilterValue } from "@/components/KelasFeedFilter";
 import { showAlert, showConfirm } from "@/lib/dialog";
-import LanguageSelector from "@/components/LanguageSelector";
+import RoleSidebar from "@/components/RoleSidebar";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
 import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
 
 type AdminTab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA";
-type GuruNav = "KELAS" | "ASESMEN" | "TUGAS" | "PROFILE";
-
-function GuruNavIcon({ nav }: { nav: GuruNav }) {
-  const paths: Record<GuruNav, React.ReactNode> = {
-    KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-    ASESMEN: <path d="M12 2l3 6 6.5.9-4.7 4.6L18 20l-6-3.4L6 20l1.2-6.5L2.5 8.9 9 8l3-6Z" />,
-    TUGAS: <path d="M9 3h6l1 3H8l1-3ZM6 6h12v15H6zM9 11h6M9 15h6" />,
-    PROFILE: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
-  };
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {paths[nav]}
-    </svg>
-  );
-}
-
-function TabIcon({ tab }: { tab: AdminTab }) {
-  const paths: Record<AdminTab, React.ReactNode> = {
-    DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
-    KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-    AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
-    MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
-    LAPORAN: <path d="M6 2h9l5 5v15H6V2Zm9 0v5h5M9 13h6M9 17h4" />,
-    PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-  };
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {paths[tab]}
-    </svg>
-  );
-}
-
-const ADMIN_TABS: { key: AdminTab; label: string }[] = [
-  { key: "DASHBOARD", label: "Dashboard" },
-  { key: "KELAS", label: "Buat Kelas" },
-  { key: "AKUN", label: "Daftar Akun" },
-  { key: "MAPEL", label: "Mata Pelajaran" },
-  { key: "LAPORAN", label: "Laporan" },
-  { key: "PERFORMA", label: "Performa Akademik" },
-];
 
 interface SiswaDiKelas {
   siswaId: string;
@@ -73,13 +31,14 @@ interface SiswaDiKelas {
     nis: string | null;
     fotoProfil: string | null;
     isActive?: boolean;
+    accountStatus?: "ACTIVE" | "INACTIVE";
     deskripsi: string | null;
     kelasReferensi: { id: string; label: string } | null;
   };
 }
 interface GuruDiKelas {
   id: string;
-  guru: { id: string; nama: string; nik: string | null; fotoProfil: string | null; isActive?: boolean; deskripsi: string | null };
+  guru: { id: string; nama: string; nik: string | null; fotoProfil: string | null; isActive?: boolean; accountStatus?: "ACTIVE" | "INACTIVE"; deskripsi: string | null };
   mapel: { id: string; nama: string };
 }
 interface FeedItem {
@@ -293,68 +252,19 @@ export default function AdminKelasDetailPage() {
           <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-overlay lg:hidden" />
         )}
 
-        <aside
-          aria-label={t(canManageClass ? "Navigasi admin" : "Navigasi guru")}
-          className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] shrink-0 overflow-x-hidden overflow-y-auto bg-background p-0 shadow-lg transition-[transform,width,padding] duration-300 ease-out ${sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${sidebarCollapsed ? "lg:invisible lg:w-0 lg:border-0 lg:p-0" : "lg:visible lg:w-80"}`}
-        >
-          <div className={`flex min-h-full min-w-0 w-full flex-col border border-border bg-surface p-4 rounded-[var(--radius-card)]`}>
-            <button type="button" aria-label={t("Tutup navigasi")} onClick={() => setSidebarOpen(false)} className="mb-2 flex h-10 w-10 self-end items-center justify-center rounded-lg border border-border text-xl text-foreground hover:bg-surface-muted lg:hidden">×</button>
-            <p className="mb-3 px-2 pt-2 text-sm font-bold text-foreground">
-              {t(canManageClass ? "Dashboard Admin" : "Dashboard Guru")}
-              <br />
-              <span className="text-accent-text">{canManageClass ? `- ${t("Detail Kelas")}` : `- ${t("Kelas")}`}</span>
-            </p>
-            <nav className="flex flex-col gap-1">
-              {canManageClass
-                ? ADMIN_TABS.map((tab) => (
-                    <button
-                      key={tab.key}
-                      onClick={() => navigateToAdminTab(tab.key)}
-                      title={t(tab.label)}
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${tab.key === "KELAS" ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`}
-                    >
-                      <TabIcon tab={tab.key} />
-                      <span>{t(tab.label)}</span>
-                    </button>
-                  ))
-                : ([
-                    ["KELAS", "Kelas", "/guru"],
-                    ["ASESMEN", "Asesmen", "/guru/asesmen"],
-                    ["TUGAS", "Tugas", "/guru/tugas"],
-                    ["PROFILE", "Profile", me ? `/profil/${me.id}` : "#"],
-                  ] as [GuruNav, string, string][]).map(([nav, label, href]) => (
-                    <Link
-                      key={nav}
-                      href={href}
-                      onClick={() => setSidebarOpen(false)}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors"
-                      style={
-                        nav === "KELAS"
-                          ? theme === "dark"
-                            ? { background: "var(--surface-muted)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                            : { background: "var(--surface)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                          : { background: "transparent", color: "var(--muted-foreground)" }
-                      }
-                    >
-                      <GuruNavIcon nav={nav} />
-                      {t(label)}
-                    </Link>
-                  ))}
-            </nav>
-            <LanguageSelector className="mt-auto mb-3" />
-            <Button
-              size="md"
-              onClick={handleLogout}
-              className="w-full rounded-xl"
-              variant="outline"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {t("Keluar")}
-            </Button>
-          </div>
-        </aside>
+        <RoleSidebar
+          role={canManageClass ? "ADMIN" : "GURU"}
+          activeKey="KELAS"
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => void handleLogout()}
+          onNavigate={canManageClass ? (key) => navigateToAdminTab(key as AdminTab) : undefined}
+          profileHref={me ? `/profil/${me.id}` : "#"}
+          dashboardLabel={canManageClass ? "Dashboard Admin" : "Dashboard Guru"}
+          sectionLabel={canManageClass ? "Detail Kelas" : "Kelas"}
+          ariaLabel={t(canManageClass ? "Navigasi admin" : "Navigasi guru")}
+        />
 
         <main className="min-w-0 flex-1 lg:pl-6">
           <div className="mx-auto w-full max-w-5xl">
@@ -462,7 +372,7 @@ export default function AdminKelasDetailPage() {
                                       )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                      <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p><ClassMemberPresence isActive={ks.siswa.isActive ?? false} t={t} />
+                                      <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p>                                      <ClassMemberPresence isActive={ks.siswa.isActive ?? false} accountStatus={ks.siswa.accountStatus ?? "ACTIVE"} t={t} />
                                     </div>
                                   </button>
                                 </div>
@@ -521,7 +431,7 @@ export default function AdminKelasDetailPage() {
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-foreground">{gm.guru.nama}</p><ClassMemberPresence isActive={gm.guru.isActive ?? false} t={t} />
+                                <p className="truncate text-sm font-semibold text-foreground">{gm.guru.nama}</p>                                <ClassMemberPresence isActive={gm.guru.isActive ?? false} accountStatus={gm.guru.accountStatus ?? "ACTIVE"} t={t} />
                               </div>
                             </button>
                             {canManageClass && (

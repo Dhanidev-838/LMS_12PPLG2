@@ -54,6 +54,9 @@ interface SubmissionData {
   siswa: { id: string; nama: string; fotoProfil: string | null; kelasReferensi: { label: string } | null };
   lampiran: SubmissionLampiran[];
   submittedAt: string | null;
+  status: string;
+  nilai: number | null;
+  feedback: string | null;
 }
 
 interface TugasCardProps {
@@ -72,7 +75,13 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
   const [now, setNow] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [submissions, setSubmissions] = useState<SubmissionData[] | null>(null);
+  const [detailError, setDetailError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [gradeDrafts, setGradeDrafts] = useState<Record<string, { nilai: string; feedback: string }>>({});
+  const [savingGradeId, setSavingGradeId] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
   const [uploading, setUploading] = useState(false);
@@ -94,8 +103,9 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
   const [editingSubmission, setEditingSubmission] = useState(false);
   const [submissionStatus, setSubmissionStatus] = useState<"BELUM" | "SUDAH">(data.statusSubmission ?? "BELUM");
 
-  const isParticipant = role === "SISWA" || role === "SUPER_ADMIN";
-  const isOwner = role === "SUPER_ADMIN" || (role === "GURU" && data.guru.id === currentUserId);
+  const isParticipant = role === "SISWA";
+  const isOwner = role === "GURU" && data.guru.id === currentUserId;
+  const canDelete = isOwner || role === "SUPER_ADMIN";
   const isDeadlineExpired = now !== null && Boolean(data.deadlineAt && new Date(data.deadlineAt).getTime() <= now);
 
   useEffect(() => {
@@ -111,19 +121,70 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
     return /\.(png|jpe?g|gif|webp|bmp|svg)(?:[?#]|$)/i.test(url);
   }
 
-  async function fetchDetail() {
-    setLoadingDetail(true);
+  async function fetchDetail(page = 1, append = false) {
+    if (append) setLoadingMore(true);
+    else setLoadingDetail(true);
+    setDetailError("");
     try {
-      const res = await fetch(`/api/tugas/${data.id}`);
+      const res = await fetch(`/api/tugas/${data.id}/submissions?page=${page}&limit=20`);
       const json = await res.json();
-      setSubmissions(json.data?.submission ?? []);
-    } catch {}
-    setLoadingDetail(false);
+      if (!res.ok) throw new Error(json.error ?? "Jawaban tugas gagal dimuat.");
+      const rows = (json.data ?? []) as SubmissionData[];
+      setSubmissions((current) => append ? [...(current ?? []), ...rows] : rows);
+      setHasMore(Boolean(json.pagination?.hasMore));
+      setCurrentPage(page);
+      setGradeDrafts((current) => {
+        const next = { ...current };
+        rows.forEach((submission) => {
+          if (!next[submission.id]) {
+            next[submission.id] = {
+              nilai: submission.nilai?.toString() ?? "",
+              feedback: submission.feedback ?? "",
+            };
+          }
+        });
+        return next;
+      });
+    } catch (cause) {
+      setDetailError(cause instanceof Error ? cause.message : "Jawaban tugas gagal dimuat.");
+    } finally {
+      if (append) setLoadingMore(false);
+      else setLoadingDetail(false);
+    }
   }
 
-  async function handleToggleExpand() {
-    if (!expanded) await fetchDetail();
-    setExpanded((v) => !v);
+  function handleToggleExpand() {
+    const willOpen = !expanded;
+    setExpanded(willOpen);
+    if (willOpen && submissions === null) void fetchDetail();
+  }
+
+  async function handleSaveGrade(submissionId: string) {
+    const draft = gradeDrafts[submissionId];
+    if (!draft) return;
+    const nilai = Number(draft.nilai);
+    if (!Number.isFinite(nilai) || nilai < 0 || nilai > 100) {
+      setDetailError(t("Nilai harus berupa angka 0 sampai 100."));
+      return;
+    }
+    setSavingGradeId(submissionId);
+    setDetailError("");
+    try {
+      const response = await fetch(`/api/tugas/${data.id}/submissions/${submissionId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nilai, feedback: draft.feedback }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Penilaian gagal disimpan.");
+      const updated = result.data as SubmissionData;
+      setSubmissions((current) => current?.map((submission) => submission.id === submissionId ? updated : submission) ?? []);
+      onSubmissionChanged?.();
+    } catch (cause) {
+      setDetailError(cause instanceof Error ? cause.message : "Penilaian gagal disimpan.");
+    } finally {
+      setSavingGradeId(null);
+    }
   }
 
   async function handleUploadFile(file: File) {
@@ -246,14 +307,18 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
           </div>
         </div>
 
-        {isOwner && (
+        {(isOwner || role === "SUPER_ADMIN") && (
           <div className="relative flex-shrink-0" data-options-menu>
             <button type="button" aria-label={t("Opsi tugas")} onClick={() => setOpenOptionsId((value) => value === "tugas" ? null : "tugas")} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-lg font-bold text-muted-foreground hover:bg-accent-subtle">⋯</button>
             {openOptionsId === "tugas" && (
               <div className="absolute right-0 top-9 z-20 w-32 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-md">
-                <button type="button" onClick={() => { setOpenOptionsId(null); onSend?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Kirim ke")}</button>
-                <button type="button" onClick={() => { setOpenOptionsId(null); onEdit?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Edit")}</button>
-                <button type="button" onClick={() => { setOpenOptionsId(null); onDelete?.(data.id); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle">{t("Hapus")}</button>
+                {isOwner && (
+                  <>
+                    <button type="button" onClick={() => { setOpenOptionsId(null); onSend?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Kirim ke")}</button>
+                    <button type="button" onClick={() => { setOpenOptionsId(null); onEdit?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Edit")}</button>
+                  </>
+                )}
+                {canDelete && <button type="button" onClick={() => { setOpenOptionsId(null); onDelete?.(data.id); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle">{t("Hapus")}</button>}
               </div>
             )}
           </div>
@@ -331,6 +396,7 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
       {expanded && (
         <div className="mt-3 space-y-3 border-t border-border pt-3">
           {loadingDetail && <p className="text-xs text-muted-foreground">{t("Memuat...")}</p>}
+          {detailError && <p role="alert" className="text-xs font-medium text-danger">{t(detailError)}</p>}
 
           {/* upload jawaban -- cuma siswa, cuma lampiran (file/link), gak ada input teks */}
           {isParticipant && isDeadlineExpired && (
@@ -496,12 +562,57 @@ export default function TugasCard({ data, currentUserId, role, onSubmissionChang
                     </a>
                   ))}
                 </div>
+                {role === "GURU" && isOwner && (
+                  <div className="mt-3 rounded-lg border border-border bg-surface p-3">
+                    <p className="text-xs font-semibold text-foreground">{t("Penilaian tugas")}</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-[7rem_1fr_auto] sm:items-end">
+                      <label className="text-xs font-semibold text-muted-foreground">
+                        {t("Nilai")}
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={gradeDrafts[s.id]?.nilai ?? ""}
+                          onChange={(event) => setGradeDrafts((current) => ({
+                            ...current,
+                            [s.id]: { ...(current[s.id] ?? { nilai: "", feedback: "" }), nilai: event.target.value },
+                          }))}
+                          className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground"
+                        />
+                      </label>
+                      <label className="text-xs font-semibold text-muted-foreground">
+                        {t("Feedback")}
+                        <textarea
+                          rows={2}
+                          maxLength={1000}
+                          value={gradeDrafts[s.id]?.feedback ?? ""}
+                          onChange={(event) => setGradeDrafts((current) => ({
+                            ...current,
+                            [s.id]: { ...(current[s.id] ?? { nilai: "", feedback: "" }), feedback: event.target.value },
+                          }))}
+                          className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
+                        />
+                      </label>
+                      <Button size="sm" loading={savingGradeId === s.id} onClick={() => void handleSaveGrade(s.id)}>
+                        {t("Simpan Nilai")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {role !== "GURU" && s.status === "DINILAI" && s.nilai !== null && (
+                  <p className="mt-2 text-xs font-semibold text-success">{t("Nilai")}: {s.nilai}{s.feedback ? ` · ${s.feedback}` : ""}</p>
+                )}
               </div>
             </div>
           ))}
 
           {!loadingDetail && submissions?.length === 0 && (
             <p className="text-xs text-muted-foreground">{t("Belum ada yang mengumpulkan.")}</p>
+          )}
+          {hasMore && (
+            <Button type="button" size="sm" variant="outline" loading={loadingMore} onClick={() => void fetchDetail(currentPage + 1, true)}>
+              {t("Muat jawaban berikutnya")}
+            </Button>
           )}
         </div>
       )}

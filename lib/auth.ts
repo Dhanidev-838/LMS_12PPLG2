@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { db } from "@/lib/db";
 
 // ============================
 // KONFIGURASI
@@ -14,6 +15,7 @@ const TOKEN_EXPIRY = "7d"; // token/login berlaku 7 hari
 export type SessionPayload = {
   userId: string;
   passwordSementara: boolean;
+  sessionVersion: number;
   email: string;
   role: "ADMIN" | "SUPER_ADMIN" | "KEPSEK" | "KURIKULUM" | "GURU" | "SISWA";
   nama: string;
@@ -76,7 +78,21 @@ export async function getSession(): Promise<SessionPayload | null> {
   const token = cookieStore.get(COOKIE_NAME)?.value;
 
   if (!token) return null;
-  return verifyToken(token);
+  const payload = await verifyToken(token);
+  if (!payload) return null;
+
+  const user = await db.user.findUnique({
+    where: { id: payload.userId },
+    select: { accountStatus: true, sessionVersion: true },
+  });
+  if (
+    !user
+    || user.accountStatus !== "ACTIVE"
+    || payload.sessionVersion !== user.sessionVersion
+  ) {
+    return null;
+  }
+  return { ...payload, sessionVersion: user.sessionVersion };
 }
 
 export async function destroySession() {

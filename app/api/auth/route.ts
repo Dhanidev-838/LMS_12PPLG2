@@ -46,6 +46,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (user.accountStatus !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Akun sedang dinonaktifkan. Hubungi admin untuk mengaktifkan kembali." },
+        { status: 403 }
+      );
+    }
+
     const portalRoleValid =
       !portal ||
       (portal === "PETUGAS" && user.role === "GURU") ||
@@ -76,6 +83,7 @@ export async function POST(req: NextRequest) {
       role: user.role as Role,
       nama: user.nama,
       passwordSementara: user.passwordSementara,
+      sessionVersion: user.sessionVersion,
     });
 
     if (user.role === "SISWA" || user.role === "GURU") {

@@ -133,7 +133,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["GURU"]);
 
     const { id } = await params;
     const body = await req.json();
@@ -143,7 +143,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
     const existing = await db.asesmen.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: "Asesmen tidak ditemukan." }, { status: 404 });
-    if (session!.role !== "SUPER_ADMIN" && existing.guruId !== session!.userId) {
+    if (existing.guruId !== session!.userId) {
       return NextResponse.json({ error: "Bukan asesmen milik anda." }, { status: 403 });
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import RolePageHero from "@/components/shared/RolePageHero";
@@ -22,18 +22,11 @@ type PendingStudent = {
 };
 
 type PerformanceSummary = {
-  totalKuis: number;
-  totalUjian: number;
-  rataRataNilaiKuis: number | null;
-  rataRataNilaiUjian: number | null;
   rataRataNilaiSeluruhAsesmen: number | null;
   totalTugasDibuat: number;
   totalTugasDikumpulkan: number;
-  totalMateriDibuat: number;
   persentasePengumpulanTugas: number;
   essayBelumDinilai: number;
-  rataRataNilaiPerKelas: Array<{ kelas: string; rataRata: number }>;
-  rataRataNilaiPerMapel: Array<{ mapel: string; rataRata: number }>;
   siswaBelumDinilai: PendingStudent[];
 };
 
@@ -73,63 +66,6 @@ function formatAverage(value: number | null): string {
   return value === null ? "—" : value.toFixed(1);
 }
 
-function ChartBar({ label, value }: { label: string; value: number | null }) {
-  const { t } = useLanguage();
-  const height = value === null ? 0 : Math.min(Math.max(value, 0), 100);
-
-  return (
-    <div className="flex flex-1 flex-col items-center gap-3">
-      <div
-        role="img"
-        aria-label={value === null ? `${t(label)}: ${t("Belum ada nilai")}` : `${t(label)}: ${t("rata-rata nilai")} ${formatAverage(value)} ${t("dari 100")}`}
-        className="flex h-36 w-full items-end justify-center border border-border px-3 pt-3"
-      >
-        {value !== null && (
-          <div
-            className="w-14 rounded-t-md bg-accent transition-[height] duration-300"
-            style={{ height: `${height}%` }}
-            title={`${t(label)}: ${formatAverage(value)} / 100`}
-          />
-        )}
-      </div>
-      <div className="text-center">
-        <p className="text-xs font-semibold text-muted-foreground">{t(label)}</p>
-        <p className="text-sm font-bold tabular-nums text-foreground">
-          {value === null ? t("Belum ada nilai") : formatAverage(value)}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function HorizontalBars({ items, suffix = "" }: { items: Array<{ label: string; value: number }>; suffix?: string }) {
-  const { t } = useLanguage();
-  const maxValue = Math.max(...items.map((item) => item.value), 1);
-
-  return (
-    <div className="space-y-4">
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Belum ada data untuk ditampilkan.")}</p>
-      ) : (
-        items.map((item, index) => (
-          <div key={`${item.label}-${index}`} className="space-y-2">
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="truncate font-medium text-muted-foreground">{item.label}</span>
-              <span className="font-semibold text-foreground">{item.value}{suffix}</span>
-            </div>
-            <div className="h-2 w-full overflow-hidden bg-surface-muted">
-              <div
-                className="h-full bg-[#6B85F6]"
-                style={{ width: `${(item.value / maxValue) * 100}%` }}
-              />
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-
 export default function GuruPerformaAkademikPage() {
   const { locale, t } = useLanguage();
   const [selectedRange, setSelectedRange] = useState<RangeKey>("semua");
@@ -143,67 +79,23 @@ export default function GuruPerformaAkademikPage() {
     async function loadData() {
       setLoading(true);
       setError(null);
-
       try {
         const response = await fetch(`/api/guru/performa?range=${selectedRange}`);
         const payload = await response.json();
-
-        if (!response.ok) {
-          throw new Error(t(payload.error ?? "Gagal memuat performa akademik."));
-        }
-
-        if (!ignore) {
-          setData(payload.data ?? null);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(err instanceof Error ? t(err.message) : t("Gagal memuat performa akademik."));
-        }
+        if (!response.ok) throw new Error(payload.error ?? "Gagal memuat performa akademik.");
+        if (!ignore) setData(payload.data ?? null);
+      } catch (cause) {
+        if (!ignore) setError(cause instanceof Error ? t(cause.message) : t("Gagal memuat performa akademik."));
       } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
+        if (!ignore) setLoading(false);
       }
     }
 
     void loadData();
-
     return () => {
       ignore = true;
     };
-  }, [selectedRange]);
-
-  const classChart = useMemo(
-    () =>
-      (data?.summary.rataRataNilaiPerKelas ?? []).map((item) => ({
-        label: item.kelas,
-        value: item.rataRata,
-      })),
-    [data],
-  );
-
-  const mapelChart = useMemo(
-    () =>
-      (data?.summary.rataRataNilaiPerMapel ?? []).map((item) => ({
-        label: item.mapel,
-        value: item.rataRata,
-      })),
-    [data],
-  );
-
-  const hasData = Boolean(
-    data &&
-      (data.summary.totalKuis > 0 ||
-        data.summary.totalUjian > 0 ||
-        data.summary.totalTugasDibuat > 0 ||
-        data.summary.totalTugasDikumpulkan > 0 ||
-        data.summary.totalMateriDibuat > 0 ||
-          data.summary.totalKuis > 0 ||
-          data.summary.totalUjian > 0 ||
-        data.summary.rataRataNilaiPerKelas.length > 0 ||
-        data.summary.rataRataNilaiPerMapel.length > 0 ||
-        data.summary.siswaBelumDinilai.length > 0),
-  );
+  }, [selectedRange, t]);
 
   if (loading) {
     return (
@@ -248,7 +140,11 @@ export default function GuruPerformaAkademikPage() {
         eyebrow={t("Performa Akademik")}
         title={t("Ringkasan evaluasi kelas dan tugas")}
         description={t("Pantau hasil asesmen, pengumpulan tugas, dan penilaian siswa.")}
-        summary={{ label: t("Menunggu penilaian"), value: data.summary.essayBelumDinilai, description: t("Essay siswa yang perlu diperiksa") }}
+        summary={{
+          label: t("Menunggu penilaian"),
+          value: data.summary.essayBelumDinilai,
+          description: t("Essay siswa yang perlu diperiksa"),
+        }}
       >
         {RANGE_OPTIONS.map((option) => (
           <Button
@@ -264,131 +160,61 @@ export default function GuruPerformaAkademikPage() {
       </RolePageHero>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Kuis" value={formatNumber(data.summary.totalKuis, locale)} helper="Kuis yang dibuat" />
-        <StatCard label="Total Ujian" value={formatNumber(data.summary.totalUjian, locale)} helper="Ujian online" />
-        <StatCard label="Rata-rata Nilai Kuis" value={formatAverage(data.summary.rataRataNilaiKuis)} helper="Nilai kuis" />
-        <StatCard label="Rata-rata Nilai Ujian" value={formatAverage(data.summary.rataRataNilaiUjian)} helper="Nilai ujian" />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Rata-rata Seluruh Asesmen" value={formatAverage(data.summary.rataRataNilaiSeluruhAsesmen)} helper="Semua nilai asesmen" />
-        <StatCard label="Total Tugas Dibuat" value={formatNumber(data.summary.totalTugasDibuat, locale)} helper="Tugas yang dibuat" />
+        <StatCard label="Rata-rata Asesmen" value={formatAverage(data.summary.rataRataNilaiSeluruhAsesmen)} helper="Nilai asesmen" />
         <StatCard label="Tugas Dikumpulkan" value={formatNumber(data.summary.totalTugasDikumpulkan, locale)} helper="Submission siswa" />
-        <StatCard label="Materi Dibuat" value={formatNumber(data.summary.totalMateriDibuat, locale)} helper="Materi yang dibagikan" />
+        <StatCard label="Menunggu Penilaian" value={formatNumber(data.summary.essayBelumDinilai, locale)} helper="Essay yang perlu diperiksa" />
         <StatCard label="Persentase Pengumpulan" value={formatPercent(data.summary.persentasePengumpulanTugas)} helper="Dari tugas yang dibuat" />
       </div>
 
-      {!hasData ? (
-        <div className="border border-dashed border-border bg-white p-6 text-center">
-          <p className="text-lg font-semibold text-foreground">{t("Belum ada data pada rentang waktu ini.")}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("Buat kuis, ujian, atau tugas untuk melihat performa akademik di sini.")}</p>
+      <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">{t("Siswa yang perlu dinilai")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("Tugas dan essay yang belum selesai dinilai.")}</p>
+          </div>
+          <Badge tone="amber" className="shrink-0 whitespace-nowrap">
+            {data.summary.siswaBelumDinilai.length} {t("siswa")}
+          </Badge>
         </div>
-      ) : (
-        <>
-          <div className="grid gap-5 xl:grid-cols-2">
-            <div className="rounded-[var(--radius-card)] border border-border bg-surface-muted p-5 text-foreground">
-              <p className="text-sm font-bold">{t("Rata-rata Nilai Kuis dan Ujian")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t("Skala nilai 0–100")}</p>
-              <div className="mt-5 flex items-end gap-6">
-                <ChartBar label="Kuis" value={data.summary.rataRataNilaiKuis} />
-                <ChartBar label="Ujian" value={data.summary.rataRataNilaiUjian} />
-              </div>
-            </div>
 
-            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-              <p className="text-sm font-bold text-foreground">{t("Progress Tugas Dibuat vs Dikumpulkan")}</p>
-              <div className="mt-5 space-y-4">
-                <div>
-                  <div className="mb-2 flex items-center justify-between text-sm text-muted-foreground">
-                    <span>{t("Tugas dibuat")}</span>
-                    <strong>{data.summary.totalTugasDibuat}</strong>
+        {data.summary.siswaBelumDinilai.length === 0 ? (
+          <p className="mt-4 rounded-lg border border-dashed border-border bg-surface-muted p-4 text-sm text-muted-foreground">
+            {t("Tidak ada siswa yang menunggu penilaian.")}
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {data.summary.siswaBelumDinilai.map((student) => (
+              <div key={student.id} className="rounded-[var(--radius-card)] border border-border bg-surface-muted p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold text-foreground">{student.nama}</p>
+                    <p className="text-xs text-muted-foreground">{student.kelas}</p>
                   </div>
-                  <div className="h-2 overflow-hidden bg-surface-muted">
-                    <div className="h-full bg-[#6B85F6]" style={{ width: "100%" }} />
+                  <div className="flex flex-wrap gap-2">
+                    {student.items.map((item, index) => (
+                      <Badge key={`${student.id}-${index}`} tone={item.type === "ESSAY" ? "amber" : "brand"}>
+                        {item.type === "ESSAY" ? t("Essay") : t("Tugas")}
+                      </Badge>
+                    ))}
                   </div>
                 </div>
-                <div>
-                  <div className="mb-2 flex items-center justify-between text-sm text-muted-foreground">
-                    <span>{t("Tugas dikumpulkan")}</span>
-                    <strong>{data.summary.totalTugasDikumpulkan}</strong>
-                  </div>
-                  <div className="h-2 overflow-hidden bg-surface-muted">
-                    <div
-                      className="h-full bg-[#4ADE80]"
-                      style={{ width: `${data.summary.totalTugasDibuat > 0 ? (data.summary.totalTugasDikumpulkan / data.summary.totalTugasDibuat) * 100 : 0}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 pt-2">
-                  <Badge tone="green">{t("Pengumpulan:")} {formatPercent(data.summary.persentasePengumpulanTugas)}</Badge>
-                  <Badge tone="amber">{t("Essay belum dinilai:")} {data.summary.essayBelumDinilai}</Badge>
-                </div>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {student.items.map((item, index) => (
+                    <li key={`${student.id}-${index}`} className="flex flex-wrap items-center justify-between gap-3 border border-border bg-white px-3 py-2">
+                      <span>{item.label}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {item.type === "TUGAS" && item.submittedAt
+                          ? new Date(item.submittedAt).toLocaleDateString(intlLocaleCodes[locale])
+                          : t("Essay menunggu review")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            ))}
           </div>
-
-          <div className="grid gap-5 xl:grid-cols-2">
-            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-              <p className="text-sm font-bold text-foreground">{t("Rata-rata Nilai per Kelas")}</p>
-              <div className="mt-5">
-                <HorizontalBars items={classChart} suffix="" />
-              </div>
-            </div>
-
-            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-              <p className="text-sm font-bold text-foreground">{t("Rata-rata Nilai per Mata Pelajaran")}</p>
-              <div className="mt-5">
-                <HorizontalBars items={mapelChart} suffix="" />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <p className="min-w-0 text-sm font-bold text-foreground">{t("Siswa dengan tugas atau essay belum dinilai")}</p>
-              <Badge tone="amber" className="shrink-0 whitespace-nowrap">
-                {data.summary.siswaBelumDinilai.length} {t("siswa")}
-              </Badge>
-            </div>
-
-            {data.summary.siswaBelumDinilai.length === 0 ? (
-              <div className="mt-4 border border-dashed border-border bg-surface-muted p-4 text-sm text-muted-foreground">
-                {t("Tidak ada siswa dengan tugas atau essay yang menunggu penilaian.")}
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {data.summary.siswaBelumDinilai.map((student) => (
-                  <div key={student.id} className="rounded-[var(--radius-card)] border border-border bg-surface-muted p-4">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="font-semibold text-foreground">{student.nama}</p>
-                        <p className="text-xs text-muted-foreground">{student.kelas}</p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {student.items.map((item, index) => (
-                          <Badge key={`${student.id}-${index}`} tone={item.type === "ESSAY" ? "amber" : "brand"}>
-                            {item.type === "ESSAY" ? t("Essay") : t("Tugas")}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                    <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                      {student.items.map((item, index) => (
-                        <li key={`${student.id}-${index}`} className="flex flex-wrap items-center justify-between gap-3 border border-border bg-white px-3 py-2">
-                          <span>{item.label}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {item.type === "TUGAS" && item.submittedAt ? new Date(item.submittedAt).toLocaleDateString(intlLocaleCodes[locale]) : t("Essay menunggu review")}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
+        )}
+      </section>
     </div>
   );
 }

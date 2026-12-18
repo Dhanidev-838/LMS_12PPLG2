@@ -12,7 +12,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function POST(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["SISWA", "SUPER_ADMIN"]);
+    requireRole(session, ["SISWA"]);
 
     const { id: tugasId } = await params;
     const body = await req.json();
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["SISWA", "GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["SISWA", "GURU"]);
 
     const { id: tugasId } = await params;
     const submissionId = req.nextUrl.searchParams.get("submissionId");

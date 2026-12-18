@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
       role: updatedUser.role as Role,
       nama: updatedUser.nama,
       passwordSementara: false,
+      sessionVersion: updatedUser.sessionVersion,
     });
 
     return NextResponse.json({

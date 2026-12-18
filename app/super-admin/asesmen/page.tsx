@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Button from "@/components/ui/Button";
 import AsesmenCard, { AsesmenData } from "@/components/Asesmencard";
-import ModalBuatAsesmen from "@/components/Modalbuatasesmen";
-import ModalEditAsesmen from "@/components/ModalEditAsesmen";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import CreatorScopeFilter, { type CreatorScope } from "@/components/shared/CreatorScopeFilter";
@@ -13,21 +9,17 @@ import CreatorScopeFilter, { type CreatorScope } from "@/components/shared/Creat
 type StatusFilter = "SEMUA" | "PROSES" | "SELESAI";
 
 export default function SuperAdminAsesmenPage() {
-  const router = useRouter();
   const { t } = useLanguage();
   const [asesmenList, setAsesmenList] = useState<AsesmenData[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("SEMUA");
   const [creatorScope, setCreatorScope] = useState<CreatorScope>("ALL");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState(false);
   const [visibleGroups, setVisibleGroups] = useState<Record<string, boolean>>({
     "hari-ini": true,
     "tiga-bulan": true,
     history: true,
   });
-  const [editingAsesmen, setEditingAsesmen] = useState<AsesmenData | null>(null);
-  const [sendingAsesmen, setSendingAsesmen] = useState<AsesmenData | null>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -54,14 +46,6 @@ export default function SuperAdminAsesmenPage() {
     }
   }
 
-  function handleSuccess(asesmenId: string) {
-    router.push(`/super-admin/asesmen/${asesmenId}`);
-  }
-
-  function handleSendSuccess() {
-    setSendingAsesmen(null);
-    loadAsesmen();
-  }
 
   async function handleDeleteAsesmen(asesmen: AsesmenData) {
     if (!(await showConfirm(t('Hapus asesmen "{judul}"? Data soal dan pengumpulan juga akan dihapus.').replace("{judul}", asesmen.judul)))) return;
@@ -115,7 +99,7 @@ export default function SuperAdminAsesmenPage() {
             <p className="mb-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{group.judul}</p>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {group.data.map((asesmen) => (
-                <AsesmenCard key={asesmen.id} data={asesmen} basePath="/super-admin/asesmen" onEdit={setEditingAsesmen} onSend={setSendingAsesmen} onDelete={handleDeleteAsesmen} />
+                <AsesmenCard key={asesmen.id} data={asesmen} basePath="/super-admin/asesmen" onDelete={handleDeleteAsesmen} />
               ))}
             </div>
           </div>
@@ -157,12 +141,6 @@ export default function SuperAdminAsesmenPage() {
           ))}
         </div>
         <CreatorScopeFilter value={creatorScope} onChange={setCreatorScope} mineDisabled={!currentUserId} />
-        <Button onClick={() => setShowModal(true)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {t("Buat Asesmen")}
-        </Button>
       </div>
 
       {loading ? (
@@ -189,20 +167,6 @@ export default function SuperAdminAsesmenPage() {
         </div>
       )}
 
-      <ModalBuatAsesmen open={showModal} onClose={() => setShowModal(false)} onSuccess={handleSuccess} />
-      <ModalEditAsesmen
-        open={!!editingAsesmen}
-        onClose={() => setEditingAsesmen(null)}
-        onSuccess={loadAsesmen}
-        initialData={editingAsesmen ? { ...editingAsesmen, mapelId: editingAsesmen.mapelId ?? editingAsesmen.mapel?.id ?? null } : null}
-      />
-      <ModalBuatAsesmen
-        open={!!sendingAsesmen}
-        onClose={() => setSendingAsesmen(null)}
-        onSuccess={handleSendSuccess}
-        initialSumber="EXISTING"
-        initialAsesmenId={sendingAsesmen?.id}
-      />
     </div>
   );
 }

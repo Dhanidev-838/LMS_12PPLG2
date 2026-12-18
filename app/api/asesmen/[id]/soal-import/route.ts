@@ -29,9 +29,9 @@ interface ImportedQuestion {
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_QUESTIONS = 500;
 
-async function authorizeQuestionImport(asesmenId: string, allowCompleted = false) {
+async function authorizeQuestionImport(asesmenId: string, allowCompleted = false, allowSuperAdmin = true) {
   const session = await getSession();
-  const validSession = requireRole(session, ["GURU", "SUPER_ADMIN"]);
+  const validSession = requireRole(session, allowSuperAdmin ? ["GURU", "SUPER_ADMIN"] : ["GURU"]);
   const asesmen = await db.asesmen.findUnique({
     where: { id: asesmenId },
     select: { id: true, judul: true, guruId: true, status: true },
@@ -392,7 +392,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
-    await authorizeQuestionImport(id);
+    await authorizeQuestionImport(id, false, false);
     const formData = await request.formData();
     const action = formData.get("action");
     const file = formData.get("file");

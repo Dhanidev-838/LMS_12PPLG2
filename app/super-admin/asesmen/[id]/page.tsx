@@ -6,7 +6,6 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
-import ModalBuatSoal from "@/components/ModalBuatSoal";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import TranslateContent, { TranslatedChoice } from "@/components/TranslateContent";
@@ -183,7 +182,7 @@ export default function SuperAdminAsesmenDetailPage() {
     );
   }
 
-  const isEditable = asesmen.status === "PROSES";
+  const isEditable = false;
 
   function pillClass(active: boolean, soal: Soal | null) {
     if (active) return "bg-accent text-accent-foreground";
@@ -446,7 +445,6 @@ export default function SuperAdminAsesmenDetailPage() {
         )}
       </Modal>
 
-      <ModalBuatSoal open={showModalSoal} onClose={() => setShowModalSoal(false)} onSuccess={loadAsesmen} asesmenId={asesmenId} mode={editingSoal ? "edit" : "create"} initialData={editingSoal} />
     </div>
   );
 }

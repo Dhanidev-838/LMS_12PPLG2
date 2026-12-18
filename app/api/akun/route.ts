@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
           tanggalLahir: true,
           fotoProfil: true,
           deskripsi: true,
+          accountStatus: true,
           kelasReferensi: { include: { jurusan: true } },
           kelasSiswa: {
             include: {
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
         tanggalLahir: true,
         fotoProfil: true,
         deskripsi: true,
+        accountStatus: true,
         kelasGuruMapel: {
           include: {
             kelas: { select: { id: true, judul: true } },

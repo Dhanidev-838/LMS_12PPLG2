@@ -2,39 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
-import Button from "@/components/ui/Button";
 import { useAdminTheme } from "@/lib/use-admin-theme";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import { useLanguage } from "@/lib/i18n";
-import LanguageSelector from "@/components/LanguageSelector";
+import RoleSidebar from "@/components/RoleSidebar";
 
-const BRAND = "#6B85F6";
 type KepsekTab = "DASHBOARD" | "KELAS" | "AKUN" | "ASESMEN" | "PERFORMA";
-
-const TABS: { key: KepsekTab; label: string; href: string }[] = [
-  { key: "DASHBOARD", label: "Dashboard", href: "/kepsek" },
-  { key: "KELAS", label: "Kelas", href: "/kepsek?tab=KELAS" },
-  { key: "AKUN", label: "Daftar Akun", href: "/kepsek?tab=AKUN" },
-  { key: "ASESMEN", label: "Asesmen", href: "/kepsek?tab=ASESMEN" },
-  { key: "PERFORMA", label: "Performa Akademik", href: "/kepsek?tab=PERFORMA" },
-];
-
-function TabIcon({ tab }: { tab: KepsekTab }) {
-  const paths: Record<KepsekTab, React.ReactNode> = {
-    DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
-    KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-    AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
-    ASESMEN: <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 4h4m-4 4h4m-4 4h4" />,
-    PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-  };
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {paths[tab]}
-    </svg>
-  );
-}
 
 export default function KepsekShell({ children, activeTab = "KELAS" }: { children: React.ReactNode; activeTab?: KepsekTab }) {
   const { t } = useLanguage();
@@ -116,49 +90,16 @@ export default function KepsekShell({ children, activeTab = "KELAS" }: { childre
           <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] lg:hidden" />
         )}
 
-        <aside
-          aria-label={t("Navigasi kepsek")}
-          className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] overflow-hidden bg-background p-0 shadow-[8px_0_24px_rgba(15,23,42,0.12)] transition-[transform,width,padding] duration-300 ease-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${sidebarCollapsed ? "lg:w-0 lg:border-0 lg:p-0" : "lg:w-80"}`}
-        >
-          <div className="flex min-h-full min-w-0 w-full flex-col rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <button type="button" onClick={() => setSidebarOpen(false)} aria-label={t("Tutup navigasi")} className="mb-2 ml-auto flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-border text-muted-foreground lg:hidden">×</button>
-            <p className="mb-3 px-2 pt-2 text-sm font-bold text-foreground">
-              {t("Dashboard Kepsek")}
-              <br />
-              <span style={{ color: BRAND }}>- {t(TABS.find((tab) => tab.key === activeTab)?.label ?? "Dashboard")}</span>
-            </p>
-            <nav className="flex flex-col gap-1">
-              {TABS.map((tab) => {
-                const active = activeTab === tab.key;
-                return (
-                  <Link
-                    key={tab.key}
-                    href={tab.href}
-                    onClick={() => setSidebarOpen(false)}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors"
-                    style={
-                      active
-                        ? theme === "dark"
-                          ? { background: "var(--accent-subtle)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                          : { background: "var(--accent-subtle)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                        : { background: "transparent", color: "var(--muted-foreground)" }
-                    }
-                  >
-                    <TabIcon tab={tab.key} />
-                    <span>{t(tab.label)}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-            <LanguageSelector className="mt-auto mb-3" />
-            <Button size="md" variant="outline" onClick={handleLogout} className="w-full">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {t("Keluar")}
-            </Button>
-          </div>
-        </aside>
+        <RoleSidebar
+          role="KEPSEK"
+          activeKey={activeTab}
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => void handleLogout()}
+          dashboardLabel="Dashboard Kepsek"
+          ariaLabel={t("Navigasi kepsek")}
+        />
 
         <main className="min-w-0 flex-1 lg:pl-6">
           <div className="mx-auto w-full max-w-5xl">{children}</div>

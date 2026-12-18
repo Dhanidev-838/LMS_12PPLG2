@@ -93,9 +93,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { judul, tipe, url, deskripsi, kelasIds, mapelId } = body;
 
-    if (!judul || !tipe || !url || !Array.isArray(kelasIds) || kelasIds.length === 0) {
+    if (!judul || !tipe || !url || (kelasIds !== undefined && !Array.isArray(kelasIds))) {
       return NextResponse.json(
-        { error: "Judul, tipe, url, dan minimal 1 kelas tujuan wajib diisi." },
+        { error: "Judul, tipe, dan url wajib diisi." },
         { status: 400 }
       );
     }
@@ -104,6 +104,22 @@ export async function POST(req: NextRequest) {
     }
     if (mapelId && !(await db.mapel.findUnique({ where: { id: mapelId } }))) {
       return NextResponse.json({ error: "Mapel tidak ditemukan." }, { status: 400 });
+    }
+
+    const selectedKelasIds = Array.isArray(kelasIds)
+      ? [...new Set(kelasIds.filter((id): id is string => typeof id === "string" && id.length > 0))]
+      : [];
+    if (selectedKelasIds.length > 0) {
+      const validKelas = await db.kelas.findMany({
+        where: {
+          id: { in: selectedKelasIds },
+          ...(session!.role === "GURU" ? { guruMapel: { some: { guruId: session!.userId } } } : {}),
+        },
+        select: { id: true },
+      });
+      if (validKelas.length !== selectedKelasIds.length) {
+        return NextResponse.json({ error: "Salah satu kelas tujuan tidak valid atau tidak dapat diakses." }, { status: 400 });
+      }
     }
 
     const materiBaru = await db.$transaction(async (tx) => {
@@ -119,9 +135,11 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      await tx.materiKelas.createMany({
-        data: kelasIds.map((kelasId: string) => ({ materiId: materi.id, kelasId })),
-      });
+      if (selectedKelasIds.length > 0) {
+        await tx.materiKelas.createMany({
+          data: selectedKelasIds.map((kelasId) => ({ materiId: materi.id, kelasId })),
+        });
+      }
 
       return materi;
     });

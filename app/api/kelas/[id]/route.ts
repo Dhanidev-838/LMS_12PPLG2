@@ -169,6 +169,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         siswa: {
           ...ks.siswa,
           nis: ks.siswa.nis,
+          accountStatus: ks.siswa.accountStatus,
           isActive: activeUserIds.has(ks.siswaId),
         },
       })),
@@ -177,6 +178,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         guru: {
           ...gm.guru,
           nik: gm.guru.nik,
+          accountStatus: gm.guru.accountStatus,
           isActive: activeUserIds.has(gm.guruId),
         },
       })),

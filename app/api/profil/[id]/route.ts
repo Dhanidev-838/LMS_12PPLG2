@@ -19,6 +19,7 @@ export async function GET(req: NextRequest, { params }: Params) {
         fotoProfil: true,
         deskripsi: true,
         jenisKelamin: true,
+        accountStatus: true,
         nis: true,
         nik: true,
         kelasReferensi: { select: { label: true, jurusan: { select: { nama: true } } } },
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest, { params }: Params) {
         nik: bolehLihatIdentitas ? user.nik : null,
         bolehLihatIdentitas,
         isSelf,
+        accountStatus: user.accountStatus,
       },
     });
   } catch (err: any) {

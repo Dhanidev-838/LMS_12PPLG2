@@ -4,46 +4,10 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import Button from "@/components/ui/Button";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import { useAdminTheme } from "@/lib/use-admin-theme";
-import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
-
-type NavKey = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI";
-
-const MAIN_NAV: { key: NavKey; label: string; href: string }[] = [
-  { key: "DASHBOARD", label: "Dashboard", href: "/super-admin" },
-  { key: "KELAS", label: "Buat Kelas", href: "/super-admin/kelas" },
-  { key: "ROMBEL", label: "Kelas & Rombel", href: "/super-admin?tab=ROMBEL" },
-  { key: "AKUN", label: "Daftar Akun", href: "/super-admin?tab=AKUN" },
-  { key: "MAPEL", label: "Mata Pelajaran", href: "/super-admin?tab=MAPEL" },
-  { key: "LAPORAN", label: "Laporan", href: "/super-admin?tab=LAPORAN" },
-  { key: "PERFORMA", label: "Performa Akademik", href: "/super-admin?tab=PERFORMA" },
-];
-
-const LEARNING_NAV: { key: NavKey; label: string; href: string }[] = [
-  { key: "MATERI", label: "Materi", href: "/super-admin/materi" },
-];
-
-const NAV_ICONS: Record<NavKey, React.ReactNode> = {
-  DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
-  KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-  ROMBEL: <path d="M4 5h16M4 12h16M4 19h16M8 5v14m8-14v14" />,
-  AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
-  MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
-  LAPORAN: <path d="M6 2h9l5 5v15H6V2Zm9 0v5h5M9 13h6M9 17h4" />,
-  PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-  MATERI: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />,
-};
-
-function NavIcon({ item }: { item: NavKey }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {NAV_ICONS[item]}
-    </svg>
-  );
-}
+import RoleSidebar from "@/components/RoleSidebar";
 
 export default function SuperAdminLayout({
   children,
@@ -57,7 +21,6 @@ export default function SuperAdminLayout({
   const [name, setName] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [learningSectionOpen, setLearningSectionOpen] = useState(true);
 
   useEffect(() => {
     fetch("/api/me")
@@ -90,36 +53,17 @@ export default function SuperAdminLayout({
     setSidebarOpen((value) => !value);
   }
 
-  function isActive(href: string) {
-    if (href.includes("tab=PERFORMA") && pathname === "/super-admin/performa-akademik") return true;
-    const path = href.split("?")[0];
-    return pathname === path || (path !== "/super-admin" && pathname.startsWith(`${path}/`));
-  }
-
-  function currentSectionLabel() {
-    const activeItem = [...MAIN_NAV, ...LEARNING_NAV].find((item) => isActive(item.href));
-    if (activeItem) return activeItem.label;
-    if (pathname.startsWith("/super-admin/asesmen")) return "Asesmen";
-    if (pathname.startsWith("/super-admin/tugas")) return "Tugas";
-    return "Menu";
-  }
-
-  function renderNavItem(item: { key: NavKey; label: string; href: string }) {
-    const active = isActive(item.href);
-    return (
-      <Link
-        key={item.key}
-        href={item.href}
-        onClick={() => setSidebarOpen(false)}
-        title={t(item.label)}
-        aria-current={active ? "page" : undefined}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${active ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`}
-      >
-        <NavIcon item={item.key} />
-        <span>{t(item.label)}</span>
-      </Link>
-    );
-  }
+  const activeKey = pathname.startsWith("/super-admin/kelas")
+    ? "KELAS"
+    : pathname.startsWith("/super-admin/materi")
+      ? "MATERI"
+      : pathname.startsWith("/super-admin/asesmen")
+        ? "ASESMEN"
+        : pathname.startsWith("/super-admin/tugas")
+          ? "TUGAS"
+          : pathname === "/super-admin/performa-akademik"
+            ? "PERFORMA"
+            : "DASHBOARD";
 
   if (pathname === "/super-admin") return children;
 
@@ -159,60 +103,16 @@ export default function SuperAdminLayout({
         {sidebarOpen && (
           <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-overlay lg:hidden" />
         )}
-        <aside
-          aria-label={t("Navigasi Super Admin")}
-          className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] overflow-hidden bg-background p-0 shadow-lg transition-[transform,width,padding] duration-300 ease-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${sidebarCollapsed ? "lg:w-0 lg:border-0 lg:p-0" : "lg:w-80"}`}
-        >
-          <div className="sidebar-scrollbar flex h-full min-w-0 w-full flex-col overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <button type="button" aria-label={t("Tutup navigasi")} onClick={() => setSidebarOpen(false)} className="mb-2 flex h-10 w-10 self-end items-center justify-center rounded-lg border border-border text-xl text-foreground hover:bg-surface-muted lg:hidden">×</button>
-            <p className="mb-4 px-2 pt-2 text-sm font-bold text-foreground">
-              {t("Dashboard Super Admin")}
-              <br />
-              <span className="text-accent-text">- {t(currentSectionLabel())}</span>
-            </p>
-            <nav className="flex flex-col gap-1">
-              {MAIN_NAV.map(renderNavItem)}
-            </nav>
-            <div className="mt-4 border-t border-border pt-3">
-              <button
-                type="button"
-                aria-expanded={learningSectionOpen}
-                aria-controls="super-admin-shell-learning-links"
-                onClick={() => setLearningSectionOpen((open) => !open)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-              >
-                <span>{t("Ruang Pembelajaran")}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`h-4 w-4 transition-transform ${learningSectionOpen ? "" : "-rotate-90"}`}
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              <nav id="super-admin-shell-learning-links" className={`mt-1 ${learningSectionOpen ? "flex flex-col gap-1" : "hidden"}`}>
-                {LEARNING_NAV.map(renderNavItem)}
-              </nav>
-            </div>
-            <LanguageSelector className="mt-auto mb-3" />
-            <Button
-              size="md"
-              onClick={handleLogout}
-              className="w-full rounded-xl"
-              variant="outline"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {t("Keluar")}
-            </Button>
-          </div>
-        </aside>
+        <RoleSidebar
+          role="SUPER_ADMIN"
+          activeKey={activeKey}
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => void handleLogout()}
+          dashboardLabel="Dashboard Super Admin"
+          ariaLabel={t("Navigasi Super Admin")}
+        />
         <main className="min-w-0 flex-1 lg:pl-6">{children}</main>
       </div>
       <footer className="border-t border-border bg-surface px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">

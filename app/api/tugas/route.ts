@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const session = await getSession();
-    requireRole(session, ["GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["GURU"]);
     const body = await req.json();
     const { judul, isi, mapelId, kelasIds, lampiran } = body;
     const deadlineResult = parseDeadlineFields(body);

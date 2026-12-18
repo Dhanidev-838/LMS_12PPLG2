@@ -15,6 +15,11 @@ enum Role {
   SISWA
 }
 
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
 enum TipeAsesmen {
   KUIS
   UJIAN
@@ -46,6 +51,8 @@ model User {
   email             String    @unique
   password          String
   passwordSementara Boolean   @default(true)
+  accountStatus     AccountStatus @default(ACTIVE)
+  sessionVersion    Int       @default(0)
   role              Role
   nama              String
   nik               String?   @unique
@@ -69,6 +76,7 @@ model User {
   submission       Submission[]
   tugasDibuat      Tugas[]
   tugasSubmission  TugasSubmission[]
+  tugasDinilai     TugasSubmission[] @relation("TugasDinilaiBy")
   materiAccess     SiswaMateriAccess[]
   tugasAccess      SiswaTugasAccess[]
   asesmenAccess    SiswaAsesmenAccess[]
@@ -308,9 +316,14 @@ model TugasSubmission {
   siswaId     String
   status      String    @default("BELUM")
   submittedAt DateTime?
+  nilai       Float?
+  feedback    String?   @db.Text
+  dinilaiAt   DateTime?
+  dinilaiById String?
 
   tugas Tugas @relation(fields: [tugasId], references: [id])
   siswa User  @relation(fields: [siswaId], references: [id])
+  dinilaiBy User? @relation("TugasDinilaiBy", fields: [dinilaiById], references: [id], onDelete: SetNull)
 
   lampiran LampiranTugasSubmission[]
 

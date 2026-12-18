@@ -13,11 +13,12 @@ import MobileDashboardSummary, { MobileDashboardSummaryItem } from "@/components
 import ThemeToggle from "@/components/shared/theme-toggle";
 import ActiveUsersAreaChart from "@/components/ActiveUsersAreaChart";
 import TwoSlicePieChart from "@/components/TwoSlicePieChart";
-import LanguageSelector from "@/components/LanguageSelector";
+import RoleSidebar from "@/components/RoleSidebar";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
 import { intlLocaleCodes } from "@/lib/i18n";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
+import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
 
 const BRAND = "#6B85F6";
 
@@ -26,7 +27,7 @@ type Tab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "ASESMEN" | "PERFORMA";
 type KurikulumAsesmen = AsesmenData & { guru: { id: string; nama: string } };
 
 interface AdminDashboardData {
-  statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number };
+  statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number; tugasDinilai: number; rataRataNilaiTugas: number };
   akunTerbaru: { id: string; nama: string; email: string; role: "SISWA" | "GURU"; createdAt: string }[];
   aktivitas: { periodeHari: number; userAktif: number; siswaAktif: number; guruAktif: number; aktivitasHarian: { tanggal: string; asesmen: number; tugas: number; submission: number; userAktif: number }[] };
   akademik: { trendNilai: { tanggal: string; judul: string; nilai: number | null }[]; rataRataPerKelas: { label: string; nilai: number | null }[]; rataRataPerMapel: { label: string; nilai: number | null }[] };
@@ -42,31 +43,6 @@ function normalizeDashboardData(data: (Omit<AdminDashboardData, "aktivitas"> & {
     aktivitasPembelajaran: data.aktivitasPembelajaran ?? { asesmenSelesai: 0, asesmenBelum: 0, tugasDikumpulkan: 0, tugasBelum: 0 },
   };
 }
-
-function TabIcon({ tab }: { tab: Tab }) {
-  const paths: Record<Tab, React.ReactNode> = {
-    DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
-    KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-    AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
-    MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
-    ASESMEN: <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 4h4m-4 4h4m-4 4h4" />,
-    PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-  };
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {paths[tab]}
-    </svg>
-  );
-}
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: "DASHBOARD", label: "Dashboard" },
-  { key: "KELAS", label: "Kelas" },
-  { key: "AKUN", label: "Daftar Akun" },
-  { key: "MAPEL", label: "Mata Pelajaran" },
-  { key: "ASESMEN", label: "Asesmen" },
-  { key: "PERFORMA", label: "Performa Akademik" },
-];
 
 const FIELD_CLASS = "mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-foreground outline-none focus:border-[#6B85F6]";
 const FIELD_LABEL_CLASS = "block text-xs font-semibold text-muted-foreground";
@@ -284,44 +260,17 @@ export default function KurikulumDashboard() {
       <div className="flex w-full flex-1 px-4 py-5 sm:px-6 lg:px-8">
         {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] lg:hidden" />}
 
-        <aside
-          aria-label={t("Navigasi kurikulum")}
-          className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] overflow-hidden bg-background p-0 shadow-[8px_0_24px_rgba(15,23,42,0.12)] transition-[transform,width,padding] duration-300 ease-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${sidebarCollapsed ? "lg:w-0 lg:border-0 lg:p-0" : "lg:w-80"}`}
-        >
-          <div className="flex min-h-full min-w-0 flex-col rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <button type="button" onClick={() => setSidebarOpen(false)} aria-label={t("Tutup navigasi")} className="mb-2 ml-auto flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-border text-muted-foreground lg:hidden">×</button>
-            <p className="mb-3 px-2 pt-2 text-sm font-bold text-foreground">
-              {t("Dashboard Kurikulum")}
-              <br />
-              <span style={{ color: BRAND }}>- {t(TABS.find((tab) => tab.key === activeTab)?.label ?? "Dashboard")}</span>
-            </p>
-            <nav className="flex flex-col gap-1">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => openTab(tab.key)}
-                  title={t(tab.label)}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors"
-                  style={
-                    activeTab === tab.key
-                      ? theme === "dark"
-                        ? { background: "var(--accent-subtle)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                        : { background: "var(--accent-subtle)", color: "var(--accent-text)", boxShadow: "inset 3px 0 0 var(--accent)" }
-                      : { background: "transparent", color: "var(--muted-foreground)" }
-                  }
-                >
-                  <TabIcon tab={tab.key} />
-                  <span>{t(tab.label)}</span>
-                </button>
-              ))}
-            </nav>
-            <LanguageSelector className="mt-auto mb-3" />
-            <Button size="md" variant="outline" onClick={handleLogout} className="w-full">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              {t("Keluar")}
-            </Button>
-          </div>
-        </aside>
+        <RoleSidebar
+          role="KURIKULUM"
+          activeKey={activeTab}
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => void handleLogout()}
+          onNavigate={(key) => openTab(key as Tab)}
+          dashboardLabel="Dashboard Kurikulum"
+          ariaLabel={t("Navigasi kurikulum")}
+        />
 
         <main className="min-w-0 flex-1 lg:pl-6">
           {loading && <p className="text-sm text-muted-foreground">{t("Memuat...")}</p>}
@@ -396,6 +345,16 @@ export default function KurikulumDashboard() {
           )}
 
           {!loading && activeTab === "PERFORMA" && dashboardData && (
+            <>
+              <AcademicPerformanceSummary
+                rataRataNilai={dashboardData.statistik.rataRataNilai}
+                rataRataNilaiTugas={dashboardData.statistik.rataRataNilaiTugas}
+                asesmenDinilai={dashboardData.statistik.submissionDinilai}
+                tugasDinilai={dashboardData.statistik.tugasDinilai}
+                rataRataPerKelas={dashboardData.akademik.rataRataPerKelas}
+                rataRataPerMapel={dashboardData.akademik.rataRataPerMapel}
+              />
+              <div className="hidden">
             <div className="space-y-5">
               <PageHeader
                 eyebrow={t("Analitik LMS")}
@@ -463,6 +422,8 @@ export default function KurikulumDashboard() {
                 </section>
               </div>
             </div>
+              </div>
+            </>
           )}
 
           {!loading && activeTab === "KELAS" && (

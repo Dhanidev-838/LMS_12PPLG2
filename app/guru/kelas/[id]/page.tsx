@@ -24,11 +24,11 @@ import TranslateContent from "@/components/TranslateContent";
 
 interface SiswaDiKelas {
   siswaId: string;
-  siswa: { id: string; nama: string; nis: string | null; fotoProfil: string | null; isActive?: boolean; kelasReferensi: { label: string } | null };
+  siswa: { id: string; nama: string; nis: string | null; fotoProfil: string | null; isActive?: boolean; accountStatus?: "ACTIVE" | "INACTIVE"; kelasReferensi: { label: string } | null };
 }
 interface GuruDiKelas {
   id: string;
-  guru: { id: string; nama: string; nik: string | null; fotoProfil: string | null; isActive?: boolean };
+  guru: { id: string; nama: string; nik: string | null; fotoProfil: string | null; isActive?: boolean; accountStatus?: "ACTIVE" | "INACTIVE" };
   mapel: { id: string; nama: string };
 }
 interface FeedItem {
@@ -263,7 +263,7 @@ export default function GuruKelasDetailPage() {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p><ClassMemberPresence isActive={ks.siswa.isActive ?? false} t={t} />
+                            <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p>                            <ClassMemberPresence isActive={ks.siswa.isActive ?? false} accountStatus={ks.siswa.accountStatus ?? "ACTIVE"} t={t} />
                           </div>
                         </button>
                       ))}
@@ -295,7 +295,7 @@ export default function GuruKelasDetailPage() {
                           gm.guru.nama.charAt(0)
                         )}
                       </div>
-                      <p className="text-sm font-semibold text-foreground">{gm.guru.nama}</p><ClassMemberPresence isActive={gm.guru.isActive ?? false} t={t} />
+                      <p className="text-sm font-semibold text-foreground">{gm.guru.nama}</p>                      <ClassMemberPresence isActive={gm.guru.isActive ?? false} accountStatus={gm.guru.accountStatus ?? "ACTIVE"} t={t} />
                     </Link>
                   ))}
                 </div>

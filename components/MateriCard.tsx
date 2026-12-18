@@ -25,9 +25,10 @@ interface MateriCardProps {
   isEditable?: boolean;
   onEdit?: (materi: MateriData) => void;
   onDelete?: (id: string) => void;
+  onSend?: (materi: MateriData) => void;
 }
 
-export default function MateriCard({ data, isEditable = false, onEdit, onDelete }: MateriCardProps) {
+export default function MateriCard({ data, isEditable = false, onEdit, onDelete, onSend }: MateriCardProps) {
   const { locale, t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const tipeLabel = t(data.tipe === "IMAGE" ? "Foto" : data.tipe === "FILE" ? "File" : data.tipe);
@@ -68,6 +69,7 @@ export default function MateriCard({ data, isEditable = false, onEdit, onDelete 
             <button type="button" aria-label={t("Opsi materi")} onClick={() => setMenuOpen((value) => !value)} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-lg font-bold text-muted-foreground hover:bg-accent-subtle">⋯</button>
             {menuOpen && (
               <div className="absolute right-0 top-9 z-20 w-32 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-md">
+                <button type="button" onClick={() => { setMenuOpen(false); onSend?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Kirim ke Kelas")}</button>
                 <button type="button" onClick={() => { setMenuOpen(false); onEdit?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Edit")}</button>
                 <button type="button" onClick={() => { setMenuOpen(false); onDelete?.(data.id); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle">{t("Hapus")}</button>
               </div>

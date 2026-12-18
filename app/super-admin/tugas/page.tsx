@@ -2,10 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Button from "@/components/ui/Button";
 import TugasCard, { TugasData } from "@/components/TugasCard";
-import ModalTugas from "@/components/ModalTugas";
-import ModalKirimTugas from "@/components/ModalKirimTugas";
 import RolePageHero from "@/components/shared/RolePageHero";
 import CreatorScopeFilter, { type CreatorScope } from "@/components/shared/CreatorScopeFilter";
 import { showConfirm } from "@/lib/dialog";
@@ -23,9 +20,6 @@ export default function SuperAdminTugasPage() {
   const [tugasList, setTugasList] = useState<TugasData[]>([]);
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<{ id: string } | null>(null);
-  const [showModal, setShowModal] = useState(false);
-  const [editingTugas, setEditingTugas] = useState<TugasData | null>(null);
-  const [sendingTugas, setSendingTugas] = useState<TugasData | null>(null);
   const [filterKelasId, setFilterKelasId] = useState("");
   const [creatorScope, setCreatorScope] = useState<CreatorScope>("ALL");
   const [kelasOptions, setKelasOptions] = useState<{ id: string; label: string }[]>([]);
@@ -56,18 +50,6 @@ export default function SuperAdminTugasPage() {
     }
   }
 
-  function openBuat() {
-    setEditingTugas(null);
-    setShowModal(true);
-  }
-  function openEdit(t: TugasData) {
-    setEditingTugas(t);
-    setShowModal(true);
-  }
-  function handleSendSuccess() {
-    setSendingTugas(null);
-    loadTugas();
-  }
   async function handleDelete(id: string) {
     if (!(await showConfirm(t("Hapus tugas ini?")))) return;
     await fetch(`/api/tugas/${id}`, { method: "DELETE" });
@@ -88,15 +70,9 @@ export default function SuperAdminTugasPage() {
       <RolePageHero
         eyebrow={t("Ruang Pembelajaran")}
         title={t("Tugas kelas")}
-        description={t("Buat tugas, kirim ke kelas, lalu pantau pengumpulan siswa.")}
+        description={t("Lihat tugas seluruh sekolah dan hapus tugas yang tidak diperlukan.")}
         summary={{ label: t("Tugas dibuat"), value: loading ? "—" : visibleTugas.length, description: summaryScope }}
       >
-        <Button onClick={openBuat}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {t("Buat Tugas")}
-        </Button>
         <CreatorScopeFilter value={creatorScope} onChange={setCreatorScope} mineDisabled={!me?.id} />
         <select
           aria-label={t("Filter kelas")}
@@ -122,7 +98,7 @@ export default function SuperAdminTugasPage() {
             ) : (
               <div className="space-y-3">
                 {hariIni.map((t) => (
-                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onEdit={openEdit} onDelete={handleDelete} onSend={setSendingTugas} />
+                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onDelete={handleDelete} />
                 ))}
               </div>
             )}
@@ -135,7 +111,7 @@ export default function SuperAdminTugasPage() {
             ) : (
               <div className="space-y-3">
                 {history.map((t) => (
-                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onEdit={openEdit} onDelete={handleDelete} onSend={setSendingTugas} />
+                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onDelete={handleDelete} />
                 ))}
               </div>
             )}
@@ -143,19 +119,6 @@ export default function SuperAdminTugasPage() {
         </>
       )}
 
-      <ModalTugas
-        open={showModal}
-        onClose={() => setShowModal(false)}
-        onSuccess={loadTugas}
-        mode={editingTugas ? "edit" : "create"}
-        initialData={editingTugas}
-      />
-      <ModalKirimTugas
-        open={!!sendingTugas}
-        tugasId={sendingTugas?.id ?? null}
-        onClose={() => setSendingTugas(null)}
-        onSuccess={handleSendSuccess}
-      />
     </div>
   );
 }

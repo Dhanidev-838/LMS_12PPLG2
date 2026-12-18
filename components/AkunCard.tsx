@@ -14,6 +14,7 @@ export interface AkunData {
   fotoProfil?: string | null;
   deskripsi?: string | null;
   role: "SISWA" | "GURU";
+  accountStatus?: "ACTIVE" | "INACTIVE";
   kelasReferensi?: { id?: string; label: string; jenjang?: string; tingkat?: number | null; jurusan?: { nama: string } | null } | null; // rombel referensi siswa
   kelasSiswa?: { kelas: { id?: string; judul: string } }[];
   kelasGuruMapel?: { kelas: { id?: string; judul: string }; mapel: { nama: string } }[]; // buat guru
@@ -66,6 +67,9 @@ export default function AkunCard({ data, isEditable = false, onEdit, onDelete }:
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-bold text-foreground">{data.nama}</p>
           <Badge tone={data.role === "GURU" ? "brand" : "gray"}>{t(data.role === "SISWA" ? "Siswa" : "Guru")}</Badge>
+          <Badge tone={data.accountStatus === "INACTIVE" ? "red" : "green"}>
+            {t(data.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}
+          </Badge>
         </div>
         <p className="truncate text-xs text-muted-foreground">{data.email}</p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">

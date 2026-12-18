@@ -9,6 +9,7 @@ import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
 import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
+import ModalKirimMateri from "@/components/ModalKirimMateri";
 
 
 interface KelasOption {
@@ -25,6 +26,7 @@ export default function GuruMateriPage() {
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingMateri, setEditingMateri] = useState<MateriData | null>(null);
+  const [sendingMateri, setSendingMateri] = useState<MateriData | null>(null);
 
   useEffect(() => {
     fetch("/api/kelas")
@@ -82,7 +84,7 @@ export default function GuruMateriPage() {
     return (
       <div className="space-y-3">
         {list.map((materi) => (
-          <MateriCard key={materi.id} data={materi} isEditable onEdit={openEdit} onDelete={handleDelete} />
+          <MateriCard key={materi.id} data={materi} isEditable onEdit={openEdit} onDelete={handleDelete} onSend={setSendingMateri} />
         ))}
       </div>
     );
@@ -131,6 +133,12 @@ export default function GuruMateriPage() {
         onSuccess={loadMateri}
         mode={editingMateri ? "edit" : "create"}
         initialData={editingMateri}
+      />
+      <ModalKirimMateri
+        open={!!sendingMateri}
+        materiId={sendingMateri?.id ?? null}
+        onClose={() => setSendingMateri(null)}
+        onSuccess={() => void loadMateri()}
       />
     </div>
   );

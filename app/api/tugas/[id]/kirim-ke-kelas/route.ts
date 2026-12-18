@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function POST(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["GURU"]);
 
     const { id: tugasId } = await params;
     const body = await req.json();

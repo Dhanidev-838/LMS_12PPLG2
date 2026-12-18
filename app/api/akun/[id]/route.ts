@@ -26,6 +26,7 @@ export async function GET(req: NextRequest, { params }: Params) {
         tanggalLahir: true,
         fotoProfil: true,
         deskripsi: true,
+        accountStatus: true,
         kelasReferensi: true,
         kelasSiswa: { include: { kelas: { select: { id: true, judul: true } } } },
         kelasGuruMapel: { include: { kelas: { select: { id: true, judul: true } }, mapel: true } },
@@ -63,6 +64,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       kelasIds,
       nik,
       mapelId,
+      accountStatus,
     } = body;
 
     const existing = await db.user.findUnique({ where: { id } });
@@ -71,6 +73,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
     if (existing.role === "SUPER_ADMIN" && session!.role !== "SUPER_ADMIN") {
       return NextResponse.json({ error: "Hanya super admin yang dapat mengelola akun super admin." }, { status: 403 });
+    }
+    if (accountStatus !== undefined && accountStatus !== "ACTIVE" && accountStatus !== "INACTIVE") {
+      return NextResponse.json({ error: "Status akun tidak valid." }, { status: 400 });
+    }
+    if (accountStatus === "INACTIVE" && existing.id === session!.userId) {
+      return NextResponse.json({ error: "Akun yang sedang digunakan tidak dapat dinonaktifkan." }, { status: 400 });
     }
 
     if (existing.role === "SISWA" && nis !== undefined && !isValidIdentityNumber("SISWA", nis)) {
@@ -120,6 +128,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
           kelasReferensiId: existing.role === "SISWA" && kelasReferensiId ? kelasReferensiId : undefined,
           tanggalLahir: tanggalLahir ? new Date(tanggalLahir) : undefined,
           password: newPasswordHash ?? undefined,
+          accountStatus: accountStatus ?? undefined,
+          sessionVersion: accountStatus !== undefined ? { increment: 1 } : undefined,
         },
       });
 

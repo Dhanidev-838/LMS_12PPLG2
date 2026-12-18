@@ -88,7 +88,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["GURU"]);
 
     const { id } = await params;
     const body = await req.json();
@@ -99,7 +99,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       include: { kelasTujuan: { select: { kelasId: true } } },
     });
     if (!existing) return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
-    if (session!.role !== "SUPER_ADMIN" && existing.guruId !== session!.userId) {
+    if (existing.guruId !== session!.userId) {
       return NextResponse.json({ error: "Bukan tugas milik anda." }, { status: 403 });
     }
     const deadlineResult = parseDeadlineFields(body);

@@ -13,7 +13,7 @@ export async function GET() {
     activityStart.setUTCDate(activityStart.getUTCDate() - 13);
     const activityWindowStart = new Date(activityStart.getTime() - 7 * 60 * 60 * 1000);
 
-    const [kelas, siswa, guru, asesmen, tugas, materi, mapel, laporanPending, akunTerbaru, asesmenPerTipe, nilaiAggregate, tugasDibuat, tugasDikumpulkan, recentAssessments, recentTasks, recentSubmissions, recentTaskSubmissions, academicRows, learningAssessments, learningTasks, recentLogins] = await Promise.all([
+    const [kelas, siswa, guru, asesmen, tugas, materi, mapel, laporanPending, akunTerbaru, asesmenPerTipe, nilaiAggregate, tugasDibuat, tugasDikumpulkan, tugasNilaiAggregate, recentAssessments, recentTasks, recentSubmissions, recentTaskSubmissions, academicRows, learningAssessments, learningTasks, recentLogins] = await Promise.all([
       db.kelas.count(),
       db.user.count({ where: { role: "SISWA" } }),
       db.user.count({ where: { role: "GURU" } }),
@@ -31,11 +31,16 @@ export async function GET() {
       db.asesmen.groupBy({ by: ["tipe"], _count: { _all: true } }),
       db.submission.aggregate({ where: { status: "SUDAH", nilaiAkhir: { not: null } }, _avg: { nilaiAkhir: true }, _count: { _all: true } }),
       db.tugas.count(),
-      db.tugasSubmission.count({ where: { status: "SUDAH" } }),
+      db.tugasSubmission.count({ where: { status: { in: ["SUDAH", "DINILAI"] } } }),
+      db.tugasSubmission.aggregate({
+        where: { status: "DINILAI", nilai: { not: null } },
+        _avg: { nilai: true },
+        _count: { _all: true },
+      }),
       db.asesmen.findMany({ where: { createdAt: { gte: activityWindowStart } }, select: { guruId: true, createdAt: true } }),
       db.tugas.findMany({ where: { createdAt: { gte: activityWindowStart } }, select: { guruId: true, createdAt: true } }),
       db.submission.findMany({ where: { mulaiPada: { gte: activityWindowStart } }, select: { siswaId: true, mulaiPada: true } }),
-      db.tugasSubmission.findMany({ where: { submittedAt: { gte: activityWindowStart, not: null }, status: "SUDAH" }, select: { siswaId: true, submittedAt: true } }),
+      db.tugasSubmission.findMany({ where: { submittedAt: { gte: activityWindowStart, not: null }, status: { in: ["SUDAH", "DINILAI"] } }, select: { siswaId: true, submittedAt: true } }),
       db.asesmen.findMany({
         where: { status: "SELESAI" },
         select: {
@@ -97,7 +102,7 @@ export async function GET() {
           for (const student of target.kelas.siswa) expected.add(`${row.id}:${student.siswaId}`);
         }
         for (const submission of row.submission) {
-          if (submission.status === "SUDAH") completed.add(`${row.id}:${submission.siswaId}`);
+          if (submission.status === "SUDAH" || submission.status === "DINILAI") completed.add(`${row.id}:${submission.siswaId}`);
         }
       }
       return { completed: [...completed].filter((key) => expected.has(key)).length, pending: [...expected].filter((key) => !completed.has(key)).length };
@@ -119,7 +124,7 @@ export async function GET() {
       const mapelLabel = row.mapel?.nama ?? "Umum";
       mapelValues.set(mapelLabel, [...(mapelValues.get(mapelLabel) ?? []), ...values]);
     }
-    return NextResponse.json({ data: { statistik: { kelas, siswa, guru, asesmen, tugas, materi, mapel, laporanPending, kuis, ujian, rataRataNilai: Math.round(nilaiAggregate._avg.nilaiAkhir ?? 0), submissionDinilai: nilaiAggregate._count._all, tugasDibuat, tugasDikumpulkan }, akunTerbaru, aktivitas: { periodeHari: 14, userAktif: activeUserIds.size, siswaAktif: activeStudents, guruAktif: activeTeachers, aktivitasHarian }, akademik: { trendNilai, rataRataPerKelas: [...kelasValues.values()].map((item) => ({ label: item.label, nilai: average(item.values) })).filter((item) => item.nilai !== null).sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0)), rataRataPerMapel: [...mapelValues.entries()].map(([label, values]) => ({ label, nilai: average(values) })).filter((item) => item.nilai !== null).sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0)) }, aktivitasPembelajaran: { asesmenSelesai: asesmenProgress.completed, asesmenBelum: asesmenProgress.pending, tugasDikumpulkan: tugasProgress.completed, tugasBelum: tugasProgress.pending } } });
+    return NextResponse.json({ data: { statistik: { kelas, siswa, guru, asesmen, tugas, materi, mapel, laporanPending, kuis, ujian, rataRataNilai: Math.round(nilaiAggregate._avg.nilaiAkhir ?? 0), submissionDinilai: nilaiAggregate._count._all, tugasDibuat, tugasDikumpulkan, tugasDinilai: tugasNilaiAggregate._count._all, rataRataNilaiTugas: Math.round(tugasNilaiAggregate._avg.nilai ?? 0) }, akunTerbaru, aktivitas: { periodeHari: 14, userAktif: activeUserIds.size, siswaAktif: activeStudents, guruAktif: activeTeachers, aktivitasHarian }, akademik: { trendNilai, rataRataPerKelas: [...kelasValues.values()].map((item) => ({ label: item.label, nilai: average(item.values) })).filter((item) => item.nilai !== null).sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0)), rataRataPerMapel: [...mapelValues.entries()].map(([label, values]) => ({ label, nilai: average(values) })).filter((item) => item.nilai !== null).sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0)) }, aktivitasPembelajaran: { asesmenSelesai: asesmenProgress.completed, asesmenBelum: asesmenProgress.pending, tugasDikumpulkan: tugasProgress.completed, tugasBelum: tugasProgress.pending } } });
   } catch (err: unknown) {
     const name = err instanceof Error ? err.name : "";
     const message = err instanceof Error ? err.message : "Terjadi kesalahan.";

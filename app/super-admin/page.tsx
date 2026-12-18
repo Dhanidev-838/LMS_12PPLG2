@@ -13,13 +13,12 @@ import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
-import { showConfirm } from "@/lib/dialog";
+import { showAlert, showConfirm } from "@/lib/dialog";
 import { useAdminTheme } from "@/lib/use-admin-theme";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import ActiveUsersAreaChart from "@/components/ActiveUsersAreaChart";
 import TwoSlicePieChart from "@/components/TwoSlicePieChart";
 import MapelManager from "@/components/MapelManager";
-import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/lib/i18n";
 import { intlLocaleCodes } from "@/lib/i18n";
 import TranslateContent, { TranslatedOption } from "@/components/TranslateContent";
@@ -27,6 +26,8 @@ import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 import KelasRombelManager from "@/components/kelas/KelasRombelManager";
 import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
+import RoleSidebar from "@/components/RoleSidebar";
+import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
 import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "#6B85F6";
@@ -42,7 +43,8 @@ const ACCOUNT_ROLES: { value: AccountRole; label: string }[] = [
 type Tab = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI";
 
 interface AdminDashboardData {
-  statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number };
+  statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number; tugasDinilai: number; rataRataNilaiTugas: number };
+  akademik: { trendNilai: { tanggal: string; judul: string; nilai: number | null }[]; rataRataPerKelas: { label: string; nilai: number | null }[]; rataRataPerMapel: { label: string; nilai: number | null }[] };
   akunTerbaru: { id: string; nama: string; email: string; role: "SISWA" | "GURU"; createdAt: string }[];
   aktivitas: { periodeHari: number; userAktif: number; siswaAktif: number; guruAktif: number; aktivitasHarian: { tanggal: string; asesmen: number; tugas: number; submission: number; userAktif: number }[] };
 }
@@ -59,24 +61,6 @@ function normalizeDashboardData(data: (Omit<AdminDashboardData, "aktivitas"> & {
       aktivitasHarian: [],
     },
   };
-}
-
-function TabIcon({ tab }: { tab: Tab }) {
-  const paths: Record<Tab, React.ReactNode> = {
-    DASHBOARD: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
-    KELAS: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
-    ROMBEL: <path d="M4 5h16M4 12h16M4 19h16M8 5v14m8-14v14" />,
-    AKUN: <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75" />,
-    MAPEL: <path d="M4 5h16v14H4zM8 9h8M8 13h5" />,
-    LAPORAN: <path d="M6 2h9l5 5v15H6V2Zm9 0v5h5M9 13h6M9 17h4" />,
-    PERFORMA: <path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4" />,
-    MATERI: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />,
-  };
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-shrink-0">
-      {paths[tab]}
-    </svg>
-  );
 }
 
 const TABS: { key: Tab; label: string }[] = [
@@ -101,7 +85,6 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>("DASHBOARD");
   const [accountRole, setAccountRole] = useState<AccountRole>("SISWA");
   const [summaryOpen, setSummaryOpen] = useState(true);
-  const [learningSectionOpen, setLearningSectionOpen] = useState(true);
   const [me, setMe] = useState<{ nama: string; role: string; fotoProfil: string | null } | null>(null);
 
   const [kelasList, setKelasList] = useState<KelasData[]>([]);
@@ -334,6 +317,26 @@ export default function AdminDashboard() {
     if (res.ok) loadTabData("AKUN");
   }
 
+  async function handleToggleAccountStatus(akun: AkunData) {
+    const isInactive = akun.accountStatus === "INACTIVE";
+    const message = isInactive
+      ? t("Aktifkan kembali akun {nama}?").replace("{nama}", akun.nama)
+      : t("Nonaktifkan akun {nama}? Akun tidak bisa login sampai diaktifkan kembali.").replace("{nama}", akun.nama);
+    if (!(await showConfirm(message))) return;
+    try {
+      const response = await fetch(`/api/akun/${akun.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountStatus: isInactive ? "ACTIVE" : "INACTIVE" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Status akun gagal diperbarui.");
+      await loadTabData("AKUN");
+    } catch (cause) {
+      await showAlert(cause instanceof Error ? cause.message : "Status akun gagal diperbarui.");
+    }
+  }
+
   function toggleAkunMenu(id: string, trigger: HTMLElement) {
   const rect = trigger.getBoundingClientRect();
   const menuHeight = 80;
@@ -445,85 +448,23 @@ export default function AdminDashboard() {
           />
         )}
 
-        <aside
-          aria-label={t("Navigasi admin")}
-          className={`fixed inset-y-0 left-0 z-50 w-[min(88vw,22.5rem)] overflow-hidden bg-background p-0 shadow-lg transition-[transform,width,padding] duration-300 ease-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:sticky lg:top-[88px] lg:z-0 lg:h-[calc(100vh-108px)] lg:translate-x-0 lg:self-start lg:shadow-none ${sidebarCollapsed ? "lg:w-0 lg:border-0 lg:p-0" : "lg:w-80"}`}
-        >
-          <div className="sidebar-scrollbar flex h-full min-w-0 w-full flex-col overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <button type="button" aria-label={t("Tutup navigasi")} onClick={() => setSidebarOpen(false)} className="mb-2 flex h-10 w-10 self-end items-center justify-center rounded-lg border border-border text-xl text-foreground hover:bg-surface-muted lg:hidden">×</button>
-            <p className="mb-4 px-2 pt-2 text-sm font-bold text-foreground">
-              {t("Dashboard Super Admin")}
-              <br />
-              <span className="text-accent-text">- {t(TABS.find((tab) => tab.key === activeTab)?.label ?? "Dashboard")}</span>
-            </p>
-            <nav className="flex flex-col gap-1">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => {
-                    setActiveTab(tab.key);
-                    setSidebarOpen(false);
-                  }}
-                  title={t(tab.label)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${activeTab === tab.key ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`}
-                >
-                  <TabIcon tab={tab.key} />
-                  <span>{t(tab.label)}</span>
-                </button>
-              ))}
-            </nav>
-            <div className="mt-4 border-t border-border pt-3">
-              <button
-                type="button"
-                aria-expanded={learningSectionOpen}
-                aria-controls="super-admin-learning-links"
-                onClick={() => setLearningSectionOpen((open) => !open)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-              >
-                <span>{t("Ruang Pembelajaran")}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`h-4 w-4 transition-transform ${learningSectionOpen ? "" : "-rotate-90"}`}
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              <div id="super-admin-learning-links" className={`mt-1 ${learningSectionOpen ? "flex flex-col gap-1" : "hidden"}`}>
-                {[
-                  { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi" },
-                ].map((item) => (
-                  <button
-                    key={item.href}
-                    type="button"
-                    onClick={() => router.push(item.href)}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-                  >
-                    <TabIcon tab={item.key} />
-                    {t(item.label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <LanguageSelector className="mt-auto mb-3" />
-            <Button
-              size="md"
-              onClick={handleLogout}
-              className="w-full rounded-xl"
-              variant="outline"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {t("Keluar")}
-            </Button>
-          </div>
-        </aside>
+        <RoleSidebar
+          role="SUPER_ADMIN"
+          activeKey={activeTab}
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => void handleLogout()}
+          onNavigate={(key) => {
+            if (key === "MATERI" || key === "ASESMEN" || key === "TUGAS") {
+              router.push(key === "MATERI" ? "/super-admin/materi" : `/super-admin/${key.toLowerCase()}`);
+              return;
+            }
+            setActiveTab(key as Tab);
+          }}
+          dashboardLabel="Dashboard Super Admin"
+          ariaLabel={t("Navigasi admin")}
+        />
 
           <main className="min-w-0 flex-1 lg:pl-6">
           {loading && <p className="text-sm text-muted-foreground">{t("Memuat...")}</p>}
@@ -574,6 +515,16 @@ export default function AdminDashboard() {
           )}
 
           {!loading && activeTab === "PERFORMA" && dashboardData && (
+            <>
+              <AcademicPerformanceSummary
+                rataRataNilai={dashboardData.statistik.rataRataNilai}
+                rataRataNilaiTugas={dashboardData.statistik.rataRataNilaiTugas}
+                asesmenDinilai={dashboardData.statistik.submissionDinilai}
+                tugasDinilai={dashboardData.statistik.tugasDinilai}
+                rataRataPerKelas={dashboardData.akademik.rataRataPerKelas}
+                rataRataPerMapel={dashboardData.akademik.rataRataPerMapel}
+              />
+              <div className="hidden">
             <div className="space-y-5">
               <PageHeader
                 eyebrow={t("Analitik LMS")}
@@ -707,6 +658,8 @@ export default function AdminDashboard() {
                 </section>
               </div>
             </div>
+              </div>
+            </>
           )}
 
           {activeTab === "MAPEL" && <MapelManager />}
@@ -811,7 +764,7 @@ export default function AdminDashboard() {
                         <td className="py-3 text-xs text-muted-foreground">{index + 1}</td>
                         <td className="py-3"><Avatar foto={s.fotoProfil} nama={s.nama} /></td>
                         <td className="py-3 font-semibold text-foreground">{s.nama}</td><td className="py-3 text-xs text-muted-foreground">{s.email}</td><td className="py-3 text-xs text-muted-foreground">{s.nis ?? "-"}</td>
-                        <td className="py-3"><Badge tone="green">{t("Aktif")}</Badge></td>
+                        <td className="py-3"><Badge tone={s.accountStatus === "INACTIVE" ? "red" : "green"}>{t(s.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}</Badge></td>
                         <td
                           className="py-3 text-xs text-muted-foreground"
                           title={s.kelasSiswa?.map((item) => item.kelas.judul).join(", ") || t("Belum ada kelas")}
@@ -819,7 +772,7 @@ export default function AdminDashboard() {
                           {s.kelasSiswa?.length ?? 0} {t("Kelas")}
                         </td>
                         <td className="py-3 text-xs text-muted-foreground">{s.kelasReferensi?.label ?? "-"}</td>
-                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(s.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === s.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-28 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(s); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(s.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
+                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(s.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === s.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(s); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(s); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(s.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(s.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -857,9 +810,9 @@ export default function AdminDashboard() {
                         <td className="py-3 text-xs text-muted-foreground">{index + 1}</td>
                         <td className="py-3"><Avatar foto={g.fotoProfil} nama={g.nama} /></td>
                         <td className="py-3 font-semibold text-foreground">{g.nama}</td><td className="py-3 text-xs text-muted-foreground">{g.email}</td><td className="py-3 text-xs text-muted-foreground">{g.nik ?? "-"}</td>
-                        <td className="py-3"><Badge tone="green">{t("Aktif")}</Badge></td>
+                        <td className="py-3"><Badge tone={g.accountStatus === "INACTIVE" ? "red" : "green"}>{t(g.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}</Badge></td>
                         <td className="py-3 text-xs text-muted-foreground">{Array.from(new Set(g.kelasGuruMapel?.map((item) => item.mapel.nama) ?? [])).join(", ") || t("Belum ada mapel")}</td>
-                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(g.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === g.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-28 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(g); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(g.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
+                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(g.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === g.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(g); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(g); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(g.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(g.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>
                   </table>
