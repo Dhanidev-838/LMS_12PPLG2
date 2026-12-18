@@ -14,6 +14,8 @@ import styles from "@/app/admin/admin.module.css";
 import { useLanguage } from "@/lib/i18n";
 import StudentPerformanceView from "@/components/StudentPerformanceView";
 import RoleSidebar from "@/components/RoleSidebar";
+import FeedbackDialog from "@/components/FeedbackDialog";
+import FeedbackNotificationBell from "@/components/FeedbackNotificationBell";
 
 
 type Role = "ADMIN" | "SUPER_ADMIN" | "KEPSEK" | "KURIKULUM" | "GURU" | "SISWA";
@@ -54,6 +56,7 @@ export default function ProfilPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useAdminTheme();
+  const [showFeedback, setShowFeedback] = useState(false);
 
   const [profil, setProfil] = useState<ProfilData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +115,18 @@ export default function ProfilPage() {
     router.refresh();
   }
 
+  function openFeedback() {
+    if (me?.role === "ADMIN") {
+      router.push("/admin?tab=MASUKAN");
+      return;
+    }
+    if (me?.role === "SUPER_ADMIN") {
+      router.push("/super-admin?tab=MASUKAN");
+      return;
+    }
+    setShowFeedback(true);
+  }
+
   function toggleSidebar() {
     if (window.innerWidth >= 1024) {
       setSidebarCollapsed((value) => !value);
@@ -166,25 +181,13 @@ export default function ProfilPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          {(me?.role === "ADMIN" || me?.role === "SUPER_ADMIN") && (
+            <FeedbackNotificationBell onOpenInbox={openFeedback} />
+          )}
           <ThemeToggle
             theme={theme}
             onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
           />
-          {me && (
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-foreground">{me.nama}</p>
-              <p className="text-xs text-muted-foreground">{t(roleLabel[me.role])}</p>
-            </div>
-          )}
-          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-surface text-xs font-bold text-muted-foreground">
-            {me?.fotoProfil ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={me.fotoProfil} alt={me.nama} className="h-full w-full object-cover" />
-            ) : (
-              me?.nama?.charAt(0) ?? "?"
-            )}
-          </div>
-          <Button size="sm" variant="outline" onClick={goBack} className="hidden sm:inline-flex">{t("Kembali")}</Button>
         </div>
       </header>
 
@@ -196,11 +199,12 @@ export default function ProfilPage() {
         {me && (
           <RoleSidebar
             role={me.role}
-            activeKey={me.role === "GURU" || me.role === "SISWA" ? "PROFILE" : undefined}
+            activeKey="PROFILE"
             open={sidebarOpen}
             collapsed={sidebarCollapsed}
             onClose={() => setSidebarOpen(false)}
             onLogout={() => void handleLogout()}
+            onFeedback={openFeedback}
             profileHref={`/profil/${me.id}`}
             dashboardLabel={dashboardLabel}
             sectionLabel="Profile"
@@ -208,7 +212,7 @@ export default function ProfilPage() {
           />
         )}
 
-        <main className="min-w-0 flex-1 lg:pl-6">
+        <main className="min-w-0 flex-1 pb-24 lg:pb-0 lg:pl-6">
           {showStudentPerformance && profil && canViewStudentPerformance ? (
             <StudentPerformanceView
               studentId={profil.id}
@@ -219,7 +223,7 @@ export default function ProfilPage() {
             />
           ) : (
           <div className="profile-print-area mx-auto w-full max-w-5xl">
-            <div className="no-print mb-4 flex items-center justify-between gap-3 sm:hidden">
+            <div className="no-print mb-4 flex items-center justify-between gap-3">
               <Button size="sm" variant="outline" onClick={goBack}>← {t("Kembali")}</Button>
               <Link href={dashboardHref} className="text-xs font-semibold text-accent-text">{t("Dashboard")}</Link>
             </div>
@@ -422,6 +426,7 @@ export default function ProfilPage() {
           initialDeskripsi={profil.deskripsi}
         />
       )}
+      <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} />
 
       <footer className="no-print mt-10 border-t border-border bg-surface">
         <p className="px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">© 2026 Classify. {t("Sistem pembelajaran yang lebih terarah.")}</p>

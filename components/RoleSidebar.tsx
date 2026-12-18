@@ -121,6 +121,7 @@ export default function RoleSidebar({
 }: RoleSidebarProps) {
   const { t } = useLanguage();
   const items = configForRole(role, profileHref).filter((item) => item.key !== "PROFILE" || profileHref !== "#");
+  const feedbackLabel = role === "ADMIN" || role === "SUPER_ADMIN" ? "Lihat Masukan" : "Kirim Masukan";
   const learningItems = role === "SUPER_ADMIN"
     ? [
         { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi", mobileSecondary: true },
@@ -187,7 +188,7 @@ export default function RoleSidebar({
         {onFeedback && (
           <button type="button" onClick={() => { onFeedback(); onClose(); }} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-muted">
             <Icon item="LAPORAN" />
-            <span>{t("Lihat Masukan")}</span>
+            <span>{t(feedbackLabel)}</span>
           </button>
         )}
         <LanguageSelector className="mt-auto mb-3" />

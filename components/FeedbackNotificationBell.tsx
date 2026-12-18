@@ -118,7 +118,7 @@ export default function FeedbackNotificationBell({ onOpenInbox }: FeedbackNotifi
       </button>
 
       {open && (
-        <section id={panelId} aria-label={t("Pratinjau masukan")} className="absolute right-0 top-full z-[70] mt-2 max-h-[70vh] w-[min(90vw,24rem)] overflow-y-auto rounded-xl border border-border bg-surface p-3 text-foreground shadow-xl">
+        <section id={panelId} aria-label={t("Pratinjau masukan")} className="fixed inset-x-4 top-[76px] z-[70] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-border bg-surface p-3 text-foreground shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[min(90vw,24rem)]">
           <header className="flex items-start justify-between gap-3 border-b border-border px-1 pb-3">
             <div>
               <h2 className="text-sm font-bold">{t("Masukan terbaru")}</h2>
