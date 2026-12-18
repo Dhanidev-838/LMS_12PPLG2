@@ -29,6 +29,7 @@ import KelasDirectory from "@/components/kelas/KelasDirectory";
 import RoleSidebar from "@/components/RoleSidebar";
 import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
 import FeedbackInboxPage from "@/components/FeedbackInboxPage";
+import FeedbackNotificationBell from "@/components/FeedbackNotificationBell";
 import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "#6B85F6";
@@ -87,7 +88,7 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>("DASHBOARD");
   const [accountRole, setAccountRole] = useState<AccountRole>("SISWA");
   const [summaryOpen, setSummaryOpen] = useState(true);
-  const [me, setMe] = useState<{ nama: string; role: string; fotoProfil: string | null } | null>(null);
+  const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null } | null>(null);
 
   const [kelasList, setKelasList] = useState<KelasData[]>([]);
   const [siswaList, setSiswaList] = useState<AkunData[]>([]);
@@ -440,17 +441,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openAdminTab("MASUKAN")}
-              aria-label={t("Lihat Masukan")}
-              title={t("Lihat Masukan")}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-              </svg>
-            </button>
+            <FeedbackNotificationBell onOpenInbox={() => openAdminTab("MASUKAN")} />
             <ThemeToggle
               theme={theme}
               onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
@@ -496,6 +487,7 @@ export default function AdminDashboard() {
             }
             openAdminTab(key as Tab);
           }}
+          profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Super Admin"
           sectionLabel={activeTab === "MASUKAN" ? "Lihat Masukan" : undefined}
           ariaLabel={t("Navigasi admin")}

@@ -178,6 +178,7 @@ export default function KepsekKelasDetailPage() {
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Kepsek"
           sectionLabel="Kelas"
           ariaLabel={t("Navigasi kepsek")}

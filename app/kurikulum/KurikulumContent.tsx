@@ -19,6 +19,7 @@ import { TranslatedOption } from "@/components/TranslateContent";
 import { intlLocaleCodes } from "@/lib/i18n";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
 import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
+import MapelManager, { type MapelManagerItem } from "@/components/MapelManager";
 
 const BRAND = "#6B85F6";
 
@@ -59,13 +60,13 @@ export default function KurikulumDashboard() {
   });
   const [activeTab, setActiveTab] = useState<Tab>("DASHBOARD");
   const [accountRole, setAccountRole] = useState<AccountRole>("SISWA");
-  const [me, setMe] = useState<{ nama: string; role: string; fotoProfil: string | null } | null>(null);
+  const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null } | null>(null);
 
   const [kelasList, setKelasList] = useState<KelasData[]>([]);
   const [siswaList, setSiswaList] = useState<AkunData[]>([]);
   const [guruList, setGuruList] = useState<AkunData[]>([]);
   const [asesmenList, setAsesmenList] = useState<KurikulumAsesmen[]>([]);
-  const [mapelList, setMapelList] = useState<{ id: string; nama: string }[]>([]);
+  const [mapelList, setMapelList] = useState<MapelManagerItem[]>([]);
   const [kelasReferensiList, setKelasReferensiList] = useState<{ label: string; jenjang: string; tingkat: number | null; jurusan: { nama: string } | null }[]>([]);
   const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -213,14 +214,14 @@ export default function KurikulumDashboard() {
     return groups;
   }, new Map<string, { guru: KurikulumAsesmen["guru"]; asesmen: KurikulumAsesmen[] }>()).values());
   const dashboardSummaryItems: MobileDashboardSummaryItem[] = dashboardData ? [
-    { label: "Kelas", value: dashboardData.statistik.kelas, actionLabel: "Lihat kelas", onAction: () => openTab("KELAS") },
-    { label: "Siswa", value: dashboardData.statistik.siswa, actionLabel: "Daftar siswa", onAction: () => openTab("SISWA") },
-    { label: "Guru", value: dashboardData.statistik.guru, actionLabel: "Daftar guru", onAction: () => openTab("GURU") },
-    { label: "Asesmen", value: dashboardData.statistik.asesmen, actionLabel: "Kuis dan ujian", onAction: () => openTab("KELAS") },
-    { label: "Tugas", value: dashboardData.statistik.tugas, actionLabel: "Tugas dibuat", onAction: () => openTab("KELAS") },
-    { label: "Materi", value: dashboardData.statistik.materi, actionLabel: "Materi dibagikan", onAction: () => openTab("KELAS") },
-    { label: "Mata Pelajaran", value: dashboardData.statistik.mapel, actionLabel: "Mapel tersedia", onAction: () => openTab("MAPEL") },
-    { label: "Rata-rata Nilai", value: dashboardData.statistik.rataRataNilai, actionLabel: "Dari asesmen dinilai", onAction: () => openTab("PERFORMA") },
+    { label: "Kelas", value: dashboardData.statistik.kelas },
+    { label: "Siswa", value: dashboardData.statistik.siswa },
+    { label: "Guru", value: dashboardData.statistik.guru },
+    { label: "Asesmen", value: dashboardData.statistik.asesmen },
+    { label: "Tugas", value: dashboardData.statistik.tugas },
+    { label: "Materi", value: dashboardData.statistik.materi },
+    { label: "Mata Pelajaran", value: dashboardData.statistik.mapel },
+    { label: "Rata-rata Nilai", value: dashboardData.statistik.rataRataNilai },
   ] : [];
 
   return (
@@ -268,6 +269,7 @@ export default function KurikulumDashboard() {
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
           onNavigate={(key) => openTab(key as Tab)}
+          profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Kurikulum"
           ariaLabel={t("Navigasi kurikulum")}
         />
@@ -282,7 +284,7 @@ export default function KurikulumDashboard() {
                   <p className="text-xs font-bold uppercase tracking-[.12em] text-accent-text">{t("Dashboard Kurikulum")}</p>
                   <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("Selamat datang")}, {me?.nama ?? t("Kurikulum")}</h1>
                   <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("Pantau kelas, akun, dan performa akademik Classify — akses lihat saja.")}</p>
-                  <div className="mt-6 flex flex-wrap gap-2">
+                  <div className="mt-6 hidden flex-wrap gap-2 sm:flex">
                     <Button size="sm" onClick={() => openTab("PERFORMA")}>{t("Lihat performa")}</Button>
                     <Button size="sm" variant="outline" onClick={() => openTab("KELAS")}>{t("Lihat kelas")}</Button>
                   </div>
@@ -294,7 +296,7 @@ export default function KurikulumDashboard() {
                 </div>
               </div>
 
-              <MobileDashboardSummary items={dashboardSummaryItems.map((item) => ({ ...item, label: t(item.label), actionLabel: item.actionLabel ? t(item.actionLabel) : undefined, caption: item.caption ? t(item.caption) : undefined }))} theme={theme} />
+              <MobileDashboardSummary items={dashboardSummaryItems.map((item) => ({ ...item, label: t(item.label) }))} theme={theme} />
               <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   ["Kelas", dashboardData.statistik.kelas, "Lihat kelas", "KELAS"],
@@ -434,31 +436,7 @@ export default function KurikulumDashboard() {
           )}
 
           {!loading && activeTab === "MAPEL" && (
-            <div className="space-y-5">
-              <PageHeader eyebrow={t("Pengelolaan akademik")} title={t("Daftar Mata Pelajaran")} desc={t("Lihat mata pelajaran yang tersedia di sekolah (akses lihat saja).")} />
-              {mapelList.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("Belum ada mata pelajaran.")}</p>
-              ) : (
-                <div className="overflow-x-auto border border-border bg-surface">
-                  <table className="w-full min-w-[420px] text-left text-sm">
-                    <thead className="border-b border-border text-xs text-muted-foreground">
-                      <tr>
-                        <th className="whitespace-nowrap px-4 py-3 font-semibold">{t("No")}</th>
-                        <th className="whitespace-nowrap px-4 py-3 font-semibold">{t("Nama Mata Pelajaran")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {mapelList.map((mapel, index) => (
-                        <tr key={mapel.id}>
-                          <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{index + 1}</td>
-                          <td className="px-4 py-3 font-semibold text-foreground">{mapel.nama}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+            <MapelManager readOnly initialItems={mapelList} />
           )}
 
           {!loading && activeTab === "AKUN" && (

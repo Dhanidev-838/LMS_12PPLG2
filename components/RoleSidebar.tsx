@@ -41,6 +41,7 @@ interface NavItem {
   label: string;
   href: string;
   mobileSecondary?: boolean;
+  mobileOnly?: boolean;
 }
 
 const ICON_PATHS: Record<RoleSidebarKey, React.ReactNode> = {
@@ -61,24 +62,26 @@ function configForRole(role: RoleSidebarRole, profileHref: string): NavItem[] {
   if (role === "ADMIN" || role === "SUPER_ADMIN") {
     const base = role === "ADMIN" ? "/admin" : "/super-admin";
     return [
-      { key: "DASHBOARD", label: "Dashboard", href: `${base}?tab=DASHBOARD`, mobileSecondary: true },
-      { key: "KELAS", label: "Buat Kelas", href: `${base}?tab=KELAS`, mobileSecondary: true },
-      ...(role === "SUPER_ADMIN" ? [{ key: "ROMBEL" as const, label: "Kelas & Rombel", href: `${base}?tab=ROMBEL`, mobileSecondary: true }] : []),
-      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN`, mobileSecondary: true },
-      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL`, mobileSecondary: true },
+      { key: "PROFILE", label: `Profile ${role === "ADMIN" ? "Admin" : "Super Admin"}`, href: profileHref, mobileOnly: true },
+      { key: "DASHBOARD", label: "Dashboard", href: `${base}?tab=DASHBOARD` },
+      { key: "KELAS", label: "Buat Kelas", href: `${base}?tab=KELAS` },
+      ...(role === "SUPER_ADMIN" ? [{ key: "ROMBEL" as const, label: "Kelas & Rombel", href: `${base}?tab=ROMBEL` }] : []),
+      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN` },
+      { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL` },
       { key: "LAPORAN", label: "Laporan", href: `${base}?tab=LAPORAN`, mobileSecondary: true },
-      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA`, mobileSecondary: true },
+      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA` },
     ];
   }
   if (role === "KEPSEK" || role === "KURIKULUM") {
     const base = role === "KEPSEK" ? "/kepsek" : "/kurikulum";
     return [
-      { key: "DASHBOARD", label: "Dashboard", href: base, mobileSecondary: true },
-      { key: "KELAS", label: "Kelas", href: `${base}?tab=KELAS`, mobileSecondary: true },
-      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN`, mobileSecondary: true },
+      { key: "PROFILE", label: `Profile ${role === "KEPSEK" ? "Kepsek" : "Kurikulum"}`, href: profileHref, mobileOnly: true },
+      { key: "DASHBOARD", label: "Dashboard", href: base },
+      { key: "KELAS", label: "Kelas", href: `${base}?tab=KELAS` },
+      { key: "AKUN", label: "Daftar Akun", href: `${base}?tab=AKUN` },
       { key: "MAPEL", label: "Mata Pelajaran", href: `${base}?tab=MAPEL`, mobileSecondary: true },
-      { key: "ASESMEN", label: "Asesmen", href: `${base}?tab=ASESMEN`, mobileSecondary: true },
-      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA`, mobileSecondary: true },
+      { key: "ASESMEN", label: "Asesmen", href: `${base}?tab=ASESMEN` },
+      { key: "PERFORMA", label: "Performa Akademik", href: `${base}?tab=PERFORMA` },
     ];
   }
   const base = role === "GURU" ? "/guru" : "/siswa";
@@ -117,7 +120,7 @@ export default function RoleSidebar({
   ariaLabel,
 }: RoleSidebarProps) {
   const { t } = useLanguage();
-  const items = configForRole(role, profileHref);
+  const items = configForRole(role, profileHref).filter((item) => item.key !== "PROFILE" || profileHref !== "#");
   const learningItems = role === "SUPER_ADMIN"
     ? [
         { key: "MATERI" as const, label: "Materi", href: "/super-admin/materi", mobileSecondary: true },
@@ -134,9 +137,10 @@ export default function RoleSidebar({
         <span>{t(item.label)}</span>
       </>
     );
-    const className = `${item.mobileSecondary ? "flex" : "hidden lg:flex"} w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${active ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`;
+    const visibility = item.mobileOnly ? "flex lg:hidden" : item.mobileSecondary ? "flex" : "hidden lg:flex";
+    const className = `${visibility} w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-surface-muted ${active ? "bg-surface-muted text-accent-text shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground"}`;
 
-    if (onNavigate) {
+    if (onNavigate && item.key !== "PROFILE") {
       return (
         <button key={item.key} type="button" title={t(item.label)} onClick={() => { onNavigate(item.key); onClose(); }} className={className}>
           {content}
@@ -180,12 +184,13 @@ export default function RoleSidebar({
             {learningItems.map(renderItem)}
           </div>
         )}
-        <LanguageSelector className="mt-auto mb-3" />
         {onFeedback && (
-          <Button size="md" variant="outline" onClick={() => { onFeedback(); onClose(); }} className="mb-2 w-full">
-            {t("Lihat Masukan")}
-          </Button>
+          <button type="button" onClick={() => { onFeedback(); onClose(); }} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-muted">
+            <Icon item="LAPORAN" />
+            <span>{t("Lihat Masukan")}</span>
+          </button>
         )}
+        <LanguageSelector className="mt-auto mb-3" />
         <Button size="md" onClick={onLogout} className="w-full rounded-xl" variant="outline">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
             <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />

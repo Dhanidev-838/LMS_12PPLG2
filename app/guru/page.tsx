@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Badge from "@/components/ui/Badge";
+import MobileDashboardSummary, { MobileDashboardSummaryItem } from "@/components/MobileDashboardSummary";
 import { useLanguage } from "@/lib/i18n";
 import TranslateContent from "@/components/TranslateContent";
 
@@ -38,6 +39,11 @@ export default function GuruDashboardPage() {
     { label: "Tugas", value: data.statistik.totalTugas, detail: "Tugas yang dibuat", href: "/guru/tugas" },
     { label: "Materi", value: data.statistik.totalMateri, detail: "Materi yang dibuat", href: "/guru/materi" },
   ];
+  const mobileStats: MobileDashboardSummaryItem[] = stats.map(({ label, value, detail }) => ({
+    label,
+    value,
+    caption: detail,
+  }));
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -59,7 +65,12 @@ export default function GuruDashboardPage() {
         </div>
       </section>
 
-      <section aria-label={t("Ringkasan mengajar")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <MobileDashboardSummary items={mobileStats.map((item) => ({
+        ...item,
+        label: t(item.label),
+        caption: item.caption ? t(item.caption) : undefined,
+      }))} />
+      <section aria-label={t("Ringkasan mengajar")} className="hidden gap-3 sm:grid sm:grid-cols-3 xl:grid-cols-5">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href} className={`${panel} group min-w-0 p-4 transition-colors hover:border-accent hover:bg-surface-muted`}>
             <div className="flex items-start justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-[.08em] text-muted-foreground">{t(stat.label)}</p><span className="text-accent-text" aria-hidden="true">↗</span></div>

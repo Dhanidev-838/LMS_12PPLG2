@@ -3,17 +3,26 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { FULL_CRUD_ADMIN, requireRole } from "@/lib/rbac";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await getSession();
     requireRole(session, FULL_CRUD_ADMIN);
-    const feedback = await db.feedback.findMany({
-      include: {
-        user: { select: { id: true, nama: true, email: true, role: true } },
-      },
-      orderBy: { createdAt: "desc" },
+    const preview = request.nextUrl.searchParams.get("preview") === "1";
+    const [feedback, total, newCount] = await Promise.all([
+      db.feedback.findMany({
+        include: {
+          user: { select: { id: true, nama: true, email: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        ...(preview ? { take: 3 } : {}),
+      }),
+      preview ? db.feedback.count() : Promise.resolve(0),
+      preview ? db.feedback.count({ where: { status: "BARU" } }) : Promise.resolve(0),
+    ]);
+    return NextResponse.json({
+      data: feedback,
+      ...(preview ? { summary: { total, newCount } } : {}),
     });
-    return NextResponse.json({ data: feedback });
   } catch (error: unknown) {
     const name = error instanceof Error ? error.name : "";
     const message = error instanceof Error ? error.message : "Terjadi kesalahan.";

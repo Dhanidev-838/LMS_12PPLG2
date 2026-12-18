@@ -19,7 +19,10 @@ export async function GET() {
       orderBy: { nama: "asc" },
       include: {
         _count: { select: { kelasGuruMapel: true, asesmen: true, tugas: true, materi: true } },
-        ...(session?.role === "ADMIN" || session?.role === "SUPER_ADMIN"
+        ...(session?.role === "ADMIN"
+          || session?.role === "SUPER_ADMIN"
+          || session?.role === "KEPSEK"
+          || session?.role === "KURIKULUM"
           ? {
               kelasGuruMapel: {
                 include: {

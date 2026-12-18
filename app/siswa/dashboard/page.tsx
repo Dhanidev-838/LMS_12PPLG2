@@ -82,10 +82,10 @@ type DashboardData = {
 
 function StatCard({ label, value, helper, featured = false }: { label: string; value: string; helper: string; featured?: boolean }) {
   return (
-    <div className={`rounded-[var(--radius-card)] border p-5 ${featured ? "border-accent bg-accent-subtle" : "border-border bg-surface"}`}>
+    <div className={`flex min-h-32 flex-col rounded-[var(--radius-card)] border p-5 ${featured ? "border-accent bg-accent-subtle" : "border-border bg-surface"}`}>
       <p className="text-xs font-semibold uppercase tracking-[.08em] text-muted-foreground">{label}</p>
       <p className="mt-4 text-3xl font-bold tracking-tight text-foreground">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
+      <p className="mt-auto pt-1 text-xs text-muted-foreground">{helper}</p>
     </div>
   );
 }
@@ -189,7 +189,7 @@ export default function SiswaDashboardPage() {
       </RolePageHero>
 
       <MobileDashboardSummary items={statistik.map((item) => ({ ...item, label: t(item.label), caption: item.caption ? t(item.caption) : undefined }))} />
-      <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
+      <div className="hidden gap-3 sm:grid sm:grid-cols-3">
         <StatCard label={t("Asesmen Belum")} value={String(data.statistik.asesmenBelum)} helper={t("Belum dikerjakan")} featured />
         <StatCard label={t("Tugas Belum")} value={String(data.statistik.tugasBelum)} helper={t("Belum dikumpulkan")} featured />
         <StatCard label={t("Rata-rata Nilai")} value={String(data.statistik.rataRataNilai ?? "-")} helper={t(rataRataCaption)} />

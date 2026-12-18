@@ -13,14 +13,20 @@ type MapelAssignment = {
   guru: { id: string; nama: string };
   kelas: { id: string; judul: string; kelasReferensi: { label: string } | null };
 };
-type Mapel = {
+export type MapelManagerItem = {
   id: string;
   nama: string;
   _count: { kelasGuruMapel: number; asesmen: number; tugas: number; materi: number };
   kelasGuruMapel?: MapelAssignment[];
 };
+type Mapel = MapelManagerItem;
 type GuruOption = { id: string; nama: string };
 type KelasOption = { id: string; judul: string; kelasReferensi: { label: string } | null };
+
+interface MapelManagerProps {
+  readOnly?: boolean;
+  initialItems?: MapelManagerItem[];
+}
 
 interface AssignmentModalData {
   guruId: string;
@@ -37,10 +43,11 @@ async function fetchMapelList(): Promise<Mapel[]> {
   return result.data;
 }
 
-export default function MapelManager() {
+export default function MapelManager({ readOnly = false, initialItems }: MapelManagerProps) {
   const { t, locale } = useLanguage();
-  const [items, setItems] = useState<Mapel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [managedItems, setManagedItems] = useState<Mapel[]>([]);
+  const items = initialItems ?? managedItems;
+  const [loading, setLoading] = useState(initialItems === undefined);
   const [busy, setBusy] = useState(false);
   const [newMapelName, setNewMapelName] = useState("");
   const [editingItem, setEditingItem] = useState<Mapel | null>(null);
@@ -63,7 +70,7 @@ export default function MapelManager() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      setItems(await fetchMapelList());
+      setManagedItems(await fetchMapelList());
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal memuat mapel.");
@@ -73,11 +80,12 @@ export default function MapelManager() {
   }, []);
 
   useEffect(() => {
+    if (initialItems !== undefined) return;
     let active = true;
     fetchMapelList()
       .then((data) => {
         if (active) {
-          setItems(data);
+          setManagedItems(data);
           setError("");
         }
       })
@@ -89,7 +97,7 @@ export default function MapelManager() {
       });
 
     return () => { active = false; };
-  }, []);
+  }, [initialItems]);
 
   useEffect(() => {
     if (!assigningMapel) return;
@@ -246,25 +254,31 @@ export default function MapelManager() {
       <header className="rounded-[var(--radius-card)] border border-border bg-surface p-5 sm:p-6">
         <p className="text-xs font-bold uppercase tracking-[.12em] text-accent-text">{t("Data akademik")}</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground">{t("Mata Pelajaran")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("Mapel yang tersedia untuk guru, materi, tugas, dan asesmen.")}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t(readOnly ? "Daftar mata pelajaran yang tersedia di sekolah." : "Mapel yang tersedia untuk guru, materi, tugas, dan asesmen.")}
+        </p>
       </header>
 
-      <form onSubmit={createMapel} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:flex-row sm:items-end">
-        <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground">
-          {t("Tambah mapel")}
-          <input value={newMapelName} onChange={(event) => setNewMapelName(event.target.value)} required minLength={2} maxLength={100} placeholder={t("Contoh: Matematika")} className="mt-1 min-h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent" />
-        </label>
-        <Button type="submit" disabled={busy}>{busy ? t("Menyimpan...") : t("Tambah mapel")}</Button>
-      </form>
-      <div className="flex justify-end gap-2">
-        <a
-          href="/api/bulk-import?export=MAPEL"
-          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-muted"
-        >
-          {t("Ekspor Excel")}
-        </a>
-        <Button type="button" variant="outline" onClick={() => setShowBulkImport(true)}>{t("Input sederet / Impor Excel")}</Button>
-      </div>
+      {!readOnly && (
+        <>
+          <form onSubmit={createMapel} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:flex-row sm:items-end">
+            <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground">
+              {t("Tambah mapel")}
+              <input value={newMapelName} onChange={(event) => setNewMapelName(event.target.value)} required minLength={2} maxLength={100} placeholder={t("Contoh: Matematika")} className="mt-1 min-h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent" />
+            </label>
+            <Button type="submit" disabled={busy}>{busy ? t("Menyimpan...") : t("Tambah mapel")}</Button>
+          </form>
+          <div className="flex flex-col justify-end gap-2 sm:flex-row">
+            <a
+              href="/api/bulk-import?export=MAPEL"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-muted"
+            >
+              {t("Ekspor Excel")}
+            </a>
+            <Button type="button" variant="outline" onClick={() => setShowBulkImport(true)}>{t("Input sederet / Impor Excel")}</Button>
+          </div>
+        </>
+      )}
 
       {error && <p role="alert" className="rounded-[var(--radius-control)] border border-danger bg-danger-subtle p-3 text-sm text-danger">{t(error)}</p>}
 
@@ -313,11 +327,13 @@ export default function MapelManager() {
                       </ul>
                     )}
                   </div>
-                  <div className="flex gap-2">
-                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => openAssignmentModal(item)}>{t("Tambah Guru")}</Button>
-                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setEditingItem(item); setEditMapelName(item.nama); setEditError(""); }}>{t("Edit")}</Button>
-                    <Button type="button" size="sm" variant="danger" disabled={busy || used > 0} title={used > 0 ? t("Mapel yang sedang digunakan tidak dapat dihapus") : `${t("Hapus")} ${item.nama}`} onClick={() => void remove(item)}>{t("Hapus")}</Button>
-                  </div>
+                  {!readOnly && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => openAssignmentModal(item)}>{t("Tambah Guru")}</Button>
+                      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setEditingItem(item); setEditMapelName(item.nama); setEditError(""); }}>{t("Edit")}</Button>
+                      <Button type="button" size="sm" variant="danger" disabled={busy || used > 0} title={used > 0 ? t("Mapel yang sedang digunakan tidak dapat dihapus") : `${t("Hapus")} ${item.nama}`} onClick={() => void remove(item)}>{t("Hapus")}</Button>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -325,7 +341,7 @@ export default function MapelManager() {
         )}
       </section>
 
-      <Modal open={editingItem !== null} onClose={closeEditModal} title={t("Edit Mata Pelajaran")} dismissible={!busy}>
+      {!readOnly && <Modal open={editingItem !== null} onClose={closeEditModal} title={t("Edit Mata Pelajaran")} dismissible={!busy}>
         <form onSubmit={updateMapel} className="space-y-4">
           <Input
             label={t("Nama mapel")}
@@ -342,9 +358,9 @@ export default function MapelManager() {
             <Button type="submit" disabled={busy}>{busy ? t("Menyimpan...") : t("Simpan perubahan")}</Button>
           </div>
         </form>
-      </Modal>
+      </Modal>}
 
-      <Modal
+      {!readOnly && <Modal
         open={assigningMapel !== null}
         onClose={toggleAssignmentModal}
         title={`${t("Tambah Guru")} - ${assigningMapel?.nama ?? ""}`}
@@ -380,15 +396,15 @@ export default function MapelManager() {
             <Button type="submit" loading={assignmentBusy} disabled={assignmentLoading}>{t("Simpan penugasan")}</Button>
           </div>
         </form>
-      </Modal>
-      <BulkImportDialog
+      </Modal>}
+      {!readOnly && <BulkImportDialog
         open={showBulkImport}
         onClose={() => setShowBulkImport(false)}
         onComplete={() => void refresh()}
         kind="MAPEL"
         title="Mata Pelajaran"
         allowBulkNames
-      />
+      />}
     </div>
   );
 }

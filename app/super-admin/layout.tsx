@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/shared/theme-toggle";
 import { useAdminTheme } from "@/lib/use-admin-theme";
 import { useLanguage } from "@/lib/i18n";
 import RoleSidebar from "@/components/RoleSidebar";
+import FeedbackNotificationBell from "@/components/FeedbackNotificationBell";
 
 export default function SuperAdminLayout({
   children,
@@ -19,6 +20,7 @@ export default function SuperAdminLayout({
   const { t } = useLanguage();
   const [theme, setTheme] = useAdminTheme();
   const [name, setName] = useState("");
+  const [userId, setUserId] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -28,6 +30,7 @@ export default function SuperAdminLayout({
         const result = await response.json();
         if (!response.ok) throw new Error(result.error ?? "Gagal memuat profil.");
         setName(result.data?.nama ?? "");
+        setUserId(result.data?.id ?? "");
       })
       .catch((error: unknown) => {
         console.error("Gagal memuat profil Super Admin:", error);
@@ -89,17 +92,7 @@ export default function SuperAdminLayout({
             </Link>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/super-admin?tab=MASUKAN")}
-              aria-label={t("Lihat Masukan")}
-              title={t("Lihat Masukan")}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-              </svg>
-            </button>
+            <FeedbackNotificationBell onOpenInbox={() => router.push("/super-admin?tab=MASUKAN")} />
             <ThemeToggle theme={theme} onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))} />
             {name && (
               <div className="hidden text-right sm:block">
@@ -122,6 +115,7 @@ export default function SuperAdminLayout({
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
           onFeedback={() => router.push("/super-admin?tab=MASUKAN")}
+          profileHref={userId ? `/profil/${userId}` : "#"}
           dashboardLabel="Dashboard Super Admin"
           ariaLabel={t("Navigasi Super Admin")}
         />

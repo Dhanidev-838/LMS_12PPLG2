@@ -178,6 +178,7 @@ export default function KurikulumKelasDetailPage() {
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Kurikulum"
           sectionLabel="Kelas"
           ariaLabel={t("Navigasi kurikulum")}

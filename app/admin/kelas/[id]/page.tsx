@@ -259,6 +259,7 @@ export default function AdminKelasDetailPage() {
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          onFeedback={canManageClass ? () => router.push("/admin?tab=MASUKAN") : undefined}
           onNavigate={canManageClass ? (key) => navigateToAdminTab(key as AdminTab) : undefined}
           profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel={canManageClass ? "Dashboard Admin" : "Dashboard Guru"}
