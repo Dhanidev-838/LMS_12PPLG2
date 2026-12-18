@@ -70,7 +70,7 @@ export default function MateriCard({ data, isEditable = false, onEdit, onDelete,
             {menuOpen && (
               <div className="absolute right-0 top-9 z-20 w-32 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-md">
                 <button type="button" onClick={() => { setMenuOpen(false); onSend?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Kirim ke Kelas")}</button>
-                <button type="button" onClick={() => { setMenuOpen(false); onEdit?.(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Edit")}</button>
+                {onEdit && <button type="button" onClick={() => { setMenuOpen(false); onEdit(data); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle">{t("Edit")}</button>}
                 <button type="button" onClick={() => { setMenuOpen(false); onDelete?.(data.id); }} className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle">{t("Hapus")}</button>
               </div>
             )}

@@ -26,6 +26,7 @@ interface RoleSidebarProps {
   collapsed: boolean;
   onClose: () => void;
   onLogout: () => void;
+  onFeedback?: () => void;
   onNavigate?: (key: RoleSidebarKey) => void;
   onLinkClick?: (event: React.MouseEvent<HTMLAnchorElement>, href: string) => void;
   profileHref?: string;
@@ -80,11 +81,6 @@ function configForRole(role: RoleSidebarRole, profileHref: string): NavItem[] {
   }
   const base = role === "GURU" ? "/guru" : "/siswa";
   return [
-    { key: "DASHBOARD", label: "Dashboard", href: base },
-    { key: "KELAS", label: "Kelas", href: `${base}/kelas` },
-    { key: "ASESMEN", label: "Asesmen", href: `${base}/asesmen` },
-    { key: "TUGAS", label: "Tugas", href: `${base}/tugas` },
-    { key: "MATERI", label: "Materi", href: `${base}/materi` },
     { key: "PERFORMA", label: "Performa Akademik", href: `${base}/performa-akademik` },
     { key: "PROFILE", label: "Profile", href: profileHref },
   ];
@@ -105,6 +101,7 @@ export default function RoleSidebar({
   collapsed,
   onClose,
   onLogout,
+  onFeedback,
   onNavigate,
   onLinkClick,
   profileHref = "#",
@@ -176,6 +173,11 @@ export default function RoleSidebar({
           </div>
         )}
         <LanguageSelector className="mt-auto mb-3" />
+        {onFeedback && (
+          <Button size="md" variant="outline" onClick={onFeedback} className="mb-2 w-full">
+            {t("Kirim Masukan")}
+          </Button>
+        )}
         <Button size="md" onClick={onLogout} className="w-full rounded-xl" variant="outline">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
             <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />

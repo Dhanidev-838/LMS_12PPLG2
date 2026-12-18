@@ -8,6 +8,8 @@ import { useAdminTheme } from "@/lib/use-admin-theme";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import { useLanguage } from "@/lib/i18n";
 import RoleSidebar from "@/components/RoleSidebar";
+import FeedbackDialog from "@/components/FeedbackDialog";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 export default function GuruLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -17,6 +19,7 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useAdminTheme();
   const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null } | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
     fetch("/api/me")
@@ -78,6 +81,9 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <div className="flex items-center gap-3">
+          <button type="button" onClick={() => setShowFeedback(true)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted">
+            {t("Masukan")}
+          </button>
           <ThemeToggle
             theme={theme}
             onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
@@ -98,17 +104,20 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          onFeedback={() => setShowFeedback(true)}
           profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Guru"
           ariaLabel={t("Navigasi guru")}
         />
+        <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} />
 
         <main className="min-w-0 flex-1 lg:pl-6">
           <div className="mx-auto w-full max-w-5xl">{children}</div>
         </main>
       </div>
+      <MobileBottomNav role="GURU" activeKey={activeKey} />
 
-      <footer className="border-t border-border bg-surface px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">
+      <footer className="border-t border-border bg-surface px-4 py-5 pb-24 text-center text-xs text-muted-foreground sm:px-6 lg:pb-5">
         © 2026 Classify. {t("Sistem pembelajaran yang lebih terarah.")}
       </footer>
 

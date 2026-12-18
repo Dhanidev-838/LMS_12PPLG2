@@ -42,6 +42,12 @@ enum StatusLaporan {
   DITOLAK
 }
 
+enum FeedbackStatus {
+  BARU
+  DIPROSES
+  SELESAI
+}
+
 // =========================
 // A. USER & AUTH
 // =========================
@@ -81,6 +87,7 @@ model User {
   tugasAccess      SiswaTugasAccess[]
   asesmenAccess    SiswaAsesmenAccess[]
   laporanReset     LaporanResetPassword[]
+  feedbackDibuat   Feedback[]
   loginAktivitas   LoginAktivitas[]
 }
 
@@ -474,4 +481,21 @@ model LaporanResetPassword {
   updatedAt    DateTime      @updatedAt
 
   user User @relation(fields: [userId], references: [id])
+}
+
+model Feedback {
+  id        String         @id @default(cuid())
+  userId    String
+  role      Role
+  kategori  String
+  pesan     String         @db.Text
+  status    FeedbackStatus @default(BARU)
+  adminReply String?       @db.Text
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
 }

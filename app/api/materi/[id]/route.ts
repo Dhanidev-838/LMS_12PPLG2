@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const session = await getSession();
-    requireRole(session, ["GURU", "SUPER_ADMIN"]);
+    requireRole(session, ["GURU"]);
 
     const { id } = await params;
     const body = await req.json();
@@ -25,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
     const existing = await db.materi.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: "Materi tidak ditemukan." }, { status: 404 });
-    if (session!.role !== "SUPER_ADMIN" && existing.guruId !== session!.userId) {
+    if (existing.guruId !== session!.userId) {
       return NextResponse.json({ error: "Bukan materi milik anda." }, { status: 403 });
     }
 

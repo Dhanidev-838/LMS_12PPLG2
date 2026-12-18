@@ -228,26 +228,27 @@ export async function GET() {
         ])
       : [[], 0] as const;
 
-    const nilaiAkhirList = await db.submission.findMany({
-      where: { siswaId, nilaiAkhir: { not: null } },
-      include: {
-        asesmen: {
-          select: {
-            id: true,
-            judul: true,
-            tipe: true,
-            mapel: { select: { nama: true } },
+    const [nilaiAkhirList, rataRataNilai] = await Promise.all([
+      db.submission.findMany({
+        where: { siswaId, nilaiAkhir: { not: null } },
+        include: {
+          asesmen: {
+            select: {
+              id: true,
+              judul: true,
+              tipe: true,
+              mapel: { select: { nama: true } },
+            },
           },
         },
-      },
-      orderBy: { submittedAt: "desc" },
-      take: 5,
-    });
-
-    const rataRataNilai = await db.submission.aggregate({
-      where: { siswaId, nilaiAkhir: { not: null } },
-      _avg: { nilaiAkhir: true },
-    });
+        orderBy: { submittedAt: "desc" },
+        take: 5,
+      }),
+      db.submission.aggregate({
+        where: { siswaId, nilaiAkhir: { not: null } },
+        _avg: { nilaiAkhir: true },
+      }),
+    ]);
 
     const nilaiRataRata = rataRataNilai._avg.nilaiAkhir ?? null;
 

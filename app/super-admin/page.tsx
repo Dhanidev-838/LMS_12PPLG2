@@ -28,6 +28,7 @@ import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
 import RoleSidebar from "@/components/RoleSidebar";
 import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
+import FeedbackAdminPanel from "@/components/FeedbackAdminPanel";
 import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "#6B85F6";
@@ -122,6 +123,7 @@ export default function AdminDashboard() {
   const [akunMode, setAkunMode] = useState<"create" | "edit">("create");
   const [akunDefaultRole, setAkunDefaultRole] = useState<"SISWA" | "GURU">("SISWA");
   const [editingAkun, setEditingAkun] = useState<any>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [bulkImportRole, setBulkImportRole] = useState<"SISWA" | "GURU" | null>(null);
 
   useEffect(() => {
@@ -402,6 +404,9 @@ export default function AdminDashboard() {
       <header className="sticky top-0 z-40 border-b border-border bg-surface">
         <div className="flex h-[68px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setShowFeedback(true)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted">
+              {t("Masukan")}
+            </button>
             <button
               onClick={toggleSidebar}
               aria-label={t("Toggle sidebar")}
@@ -509,6 +514,12 @@ export default function AdminDashboard() {
                   </button>
                 ))}
               </div>
+
+              <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+                <h2 className="text-sm font-bold text-foreground">{t("Aktivitas pengguna 14 hari")}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">{t("Siswa dan guru yang login atau melakukan aktivitas pembelajaran.")}</p>
+                <ActiveUsersAreaChart items={dashboardData.aktivitas.aktivitasHarian} />
+              </section>
 
               <section className="rounded-[var(--radius-card)] border border-border bg-surface"><div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4"><div><h2 className="text-sm font-bold text-foreground">{t("Akun terbaru")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("Lima akun siswa dan guru terakhir dibuat.")}</p></div><Button size="sm" variant="outline" onClick={() => openAdminTab("SISWA")}>{t("Kelola Akun")}</Button></div><div className="divide-y divide-border">{dashboardData.akunTerbaru.length === 0 ? <p className="p-5 text-sm text-muted-foreground">{t("Belum ada akun.")}</p> : dashboardData.akunTerbaru.map((akun) => <button key={akun.id} type="button" onClick={() => router.push(`/profil/${akun.id}`)} className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-muted"><span><span className="block text-sm font-semibold text-foreground">{akun.nama}</span><span className="mt-0.5 block text-xs text-muted-foreground">{akun.email}</span></span><span className="text-right"><Badge tone={akun.role === "GURU" ? "brand" : "gray"}>{t(akun.role === "GURU" ? "Guru" : "Siswa")}</Badge><span className="mt-1 block text-[11px] text-muted-foreground">              {new Date(akun.createdAt).toLocaleDateString(intlLocaleCodes[locale])}</span></span></button>)}</div></section>
             </div>
@@ -912,6 +923,9 @@ export default function AdminDashboard() {
         defaultRole={akunDefaultRole}
         initialData={editingAkun}
       />
+      <Modal open={showFeedback} onClose={() => setShowFeedback(false)} title={t("Masukan Guru dan Siswa")} maxWidth="max-w-3xl">
+        <FeedbackAdminPanel />
+      </Modal>
       <BulkImportDialog
         open={bulkImportRole !== null}
         onClose={() => setBulkImportRole(null)}

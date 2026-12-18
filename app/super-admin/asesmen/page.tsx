@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import AsesmenCard, { AsesmenData } from "@/components/Asesmencard";
 import { showAlert, showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
-import CreatorScopeFilter, { type CreatorScope } from "@/components/shared/CreatorScopeFilter";
 
 type StatusFilter = "SEMUA" | "PROSES" | "SELESAI";
 
@@ -13,8 +12,6 @@ export default function SuperAdminAsesmenPage() {
   const [asesmenList, setAsesmenList] = useState<AsesmenData[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("SEMUA");
-  const [creatorScope, setCreatorScope] = useState<CreatorScope>("ALL");
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [visibleGroups, setVisibleGroups] = useState<Record<string, boolean>>({
     "hari-ini": true,
     "tiga-bulan": true,
@@ -22,10 +19,6 @@ export default function SuperAdminAsesmenPage() {
   });
 
   useEffect(() => {
-    fetch("/api/me")
-      .then((response) => response.json())
-      .then((payload) => setCurrentUserId(payload.data?.id ?? null))
-      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -60,7 +53,7 @@ export default function SuperAdminAsesmenPage() {
     loadAsesmen();
   }
 
-  const visibleAsesmen = creatorScope === "MINE" ? asesmenList.filter((asesmen) => asesmen.guru?.id === currentUserId) : asesmenList;
+  const visibleAsesmen = asesmenList;
   const sekarang = new Date();
   const awalHariIni = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate());
   const awalTigaBulan = new Date(sekarang);
@@ -140,7 +133,6 @@ export default function SuperAdminAsesmenPage() {
             </button>
           ))}
         </div>
-        <CreatorScopeFilter value={creatorScope} onChange={setCreatorScope} mineDisabled={!currentUserId} />
       </div>
 
       {loading ? (

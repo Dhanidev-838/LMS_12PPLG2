@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import TugasCard, { TugasData } from "@/components/TugasCard";
 import RolePageHero from "@/components/shared/RolePageHero";
-import CreatorScopeFilter, { type CreatorScope } from "@/components/shared/CreatorScopeFilter";
 import { showConfirm } from "@/lib/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { TranslatedOption } from "@/components/TranslateContent";
@@ -19,13 +18,10 @@ export default function SuperAdminTugasPage() {
   const { t } = useLanguage();
   const [tugasList, setTugasList] = useState<TugasData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [me, setMe] = useState<{ id: string } | null>(null);
   const [filterKelasId, setFilterKelasId] = useState("");
-  const [creatorScope, setCreatorScope] = useState<CreatorScope>("ALL");
   const [kelasOptions, setKelasOptions] = useState<{ id: string; label: string }[]>([]);
 
   useEffect(() => {
-    fetch("/api/me").then((r) => r.json()).then((d) => setMe(d.data)).catch(() => {});
     fetch("/api/kelas")
       .then((r) => r.json())
       .then((d) => setKelasOptions((d.data ?? []).map((k: KelasOption) => ({ id: k.id, label: k.judul }))))
@@ -56,11 +52,11 @@ export default function SuperAdminTugasPage() {
     loadTugas();
   }
 
-  const visibleTugas = creatorScope === "MINE" ? tugasList.filter((tugas) => tugas.guru.id === me?.id) : tugasList;
+  const visibleTugas = tugasList;
   const selectedClassName = kelasOptions.find((kelas) => kelas.id === filterKelasId)?.label;
   const summaryScope = selectedClassName
-    ? `${t(creatorScope === "MINE" ? "Dibuat Saya" : "Semua")} · ${selectedClassName}`
-    : t(creatorScope === "MINE" ? "Dibuat Saya" : "Seluruh sekolah");
+    ? `${t("Semua")} · ${selectedClassName}`
+    : t("Seluruh sekolah");
   const todayStr = new Date().toDateString();
   const hariIni = visibleTugas.filter((tugas) => new Date(tugas.createdAt).toDateString() === todayStr);
   const history = visibleTugas.filter((tugas) => new Date(tugas.createdAt).toDateString() !== todayStr);
@@ -73,7 +69,6 @@ export default function SuperAdminTugasPage() {
         description={t("Lihat tugas seluruh sekolah dan hapus tugas yang tidak diperlukan.")}
         summary={{ label: t("Tugas dibuat"), value: loading ? "—" : visibleTugas.length, description: summaryScope }}
       >
-        <CreatorScopeFilter value={creatorScope} onChange={setCreatorScope} mineDisabled={!me?.id} />
         <select
           aria-label={t("Filter kelas")}
           className="min-h-10 rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
@@ -98,7 +93,7 @@ export default function SuperAdminTugasPage() {
             ) : (
               <div className="space-y-3">
                 {hariIni.map((t) => (
-                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onDelete={handleDelete} />
+                  <TugasCard key={t.id} data={t} currentUserId="" role="SUPER_ADMIN" onDelete={handleDelete} />
                 ))}
               </div>
             )}
@@ -111,7 +106,7 @@ export default function SuperAdminTugasPage() {
             ) : (
               <div className="space-y-3">
                 {history.map((t) => (
-                  <TugasCard key={t.id} data={t} currentUserId={me?.id ?? ""} role="SUPER_ADMIN" onDelete={handleDelete} />
+                  <TugasCard key={t.id} data={t} currentUserId="" role="SUPER_ADMIN" onDelete={handleDelete} />
                 ))}
               </div>
             )}

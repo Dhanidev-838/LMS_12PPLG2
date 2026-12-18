@@ -171,16 +171,9 @@ export default function SiswaDashboardPage() {
     ? `${t(data.statistik.statusNilaiKelas ?? "Sejajar rata-rata kelas")} (${data.statistik.rataRataNilaiKelas})`
     : t("Pembanding kelas belum tersedia");
   const statistik: MobileDashboardSummaryItem[] = [
-    { label: "Total Kelas", value: data.statistik.totalKelas, caption: "Kelas yang diikuti" },
-    { label: "Total Asesmen", value: data.statistik.totalAsesmen, caption: "Kuis dan ujian" },
-    { label: "Asesmen Selesai", value: data.statistik.asesmenSudah, caption: "Sudah dikerjakan" },
-    { label: "Asesmen Sedang", value: data.statistik.asesmenSedang, caption: "Dikerjakan saat ini" },
     { label: "Asesmen Belum", value: data.statistik.asesmenBelum, caption: "Belum dikerjakan" },
-    { label: "Total Tugas", value: data.statistik.totalTugas, caption: "Tugas yang tersedia" },
-    { label: "Total Materi", value: data.statistik.totalMateri, caption: "Materi dari kelas yang diikuti" },
-    { label: "Tugas Sudah", value: data.statistik.tugasSudah, caption: "Sudah dikumpulkan" },
     { label: "Tugas Belum", value: data.statistik.tugasBelum, caption: "Belum dikumpulkan" },
-    { label: "Rata-rata Nilai", value: data.statistik.rataRataNilai ?? "-", caption: rataRataCaption },
+    { label: "Rata-rata Nilai", value: data.statistik.rataRataNilai ?? "-", caption: "Nilai asesmen" },
   ];
 
   return (
@@ -197,36 +190,9 @@ export default function SiswaDashboardPage() {
 
       <MobileDashboardSummary items={statistik.map((item) => ({ ...item, label: t(item.label), caption: item.caption ? t(item.caption) : undefined }))} />
       <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t("Total Kelas")} value={String(data.statistik.totalKelas)} helper={t("Kelas yang diikuti")} />
         <StatCard label={t("Asesmen Belum")} value={String(data.statistik.asesmenBelum)} helper={t("Belum dikerjakan")} featured />
         <StatCard label={t("Tugas Belum")} value={String(data.statistik.tugasBelum)} helper={t("Belum dikumpulkan")} featured />
         <StatCard label={t("Rata-rata Nilai")} value={String(data.statistik.rataRataNilai ?? "-")} helper={t(rataRataCaption)} />
-        <StatCard label={t("Total Asesmen")} value={String(data.statistik.totalAsesmen)} helper={t("Kuis dan ujian")} />
-        <StatCard label={t("Asesmen Selesai")} value={String(data.statistik.asesmenSudah)} helper={t("Sudah dikerjakan")} />
-        <StatCard label={t("Asesmen Sedang")} value={String(data.statistik.asesmenSedang)} helper={t("Dikerjakan saat ini")} />
-        <StatCard label={t("Total Tugas")} value={String(data.statistik.totalTugas)} helper={t("Tugas yang tersedia")} />
-        <StatCard label={t("Total Materi")} value={String(data.statistik.totalMateri)} helper={t("Materi dari kelas yang diikuti")} />
-        <StatCard label={t("Tugas Sudah")} value={String(data.statistik.tugasSudah)} helper={t("Sudah dikumpulkan")} />
-      </div>
-
-      <div className="student-card hidden rounded-[var(--radius-card)] border border-border bg-surface p-5 sm:block">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-bold text-foreground">{t("Rata-rata Nilai Asesmen")}</p>
-          <Badge tone={data.statistik.rataRataNilai !== null ? "green" : "gray"}>
-            {data.statistik.rataRataNilai !== null ? `${data.statistik.rataRataNilai}` : t("Belum ada nilai")}
-          </Badge>
-        </div>
-        {data.statistik.rataRataNilai !== null && data.statistik.rataRataNilaiKelas !== null ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {data.statistik.statusNilaiKelas === "Di bawah rata-rata kelas"
-              ? `${t("Nilai Anda masih di bawah rata-rata kelas.")} (${data.statistik.rataRataNilaiKelas}).`
-              : data.statistik.statusNilaiKelas === "Di atas rata-rata kelas"
-                ? `${t("Nilai Anda di atas rata-rata kelas.")} (${data.statistik.rataRataNilaiKelas}).`
-                : `${t("Nilai Anda sejajar dengan rata-rata kelas.")} (${data.statistik.rataRataNilaiKelas}).`}
-          </p>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">{t("Belum ada pembanding rata-rata kelas untuk saat ini.")}</p>
-        )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">

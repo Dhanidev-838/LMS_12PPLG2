@@ -9,7 +9,6 @@ import PengumumanCard, { PengumumanData } from "@/components/PengumumanCard";
 import TugasCard, { TugasData } from "@/components/TugasCard";
 import MateriCard from "@/components/MateriCard";
 import ModalPengumuman from "@/components/ModalPengumuman";
-import ModalBuatAsesmen from "@/components/Modalbuatasesmen";
 import ModalEditAsesmen from "@/components/ModalEditAsesmen";
 import ModalTugas from "@/components/ModalTugas";
 import ModalKirimTugas from "@/components/ModalKirimTugas";
@@ -63,8 +62,6 @@ export default function SuperAdminKelasDetailPage() {
   const [showModalPengumuman, setShowModalPengumuman] = useState(false);
   const [showTambahGuru, setShowTambahGuru] = useState(false);
   const [editingPengumuman, setEditingPengumuman] = useState<PengumumanData | null>(null);
-  const [showModalAsesmen, setShowModalAsesmen] = useState(false);
-  const [asesmenFixedTipe, setAsesmenFixedTipe] = useState<"KUIS" | "UJIAN">("KUIS");
   const [editingAsesmen, setEditingAsesmen] = useState<AsesmenData | null>(null);
   const [showModalTugas, setShowModalTugas] = useState(false);
   const [editingTugas, setEditingTugas] = useState<TugasData | null>(null);
@@ -116,17 +113,6 @@ export default function SuperAdminKelasDetailPage() {
     }
   }
 
-  function openBuatQuiz() {
-    setAsesmenFixedTipe("KUIS");
-    setShowModalAsesmen(true);
-  }
-  function openBuatUjian() {
-    setAsesmenFixedTipe("UJIAN");
-    setShowModalAsesmen(true);
-  }
-  function handleAsesmenSuccess(asesmenId: string) {
-    router.push(`/super-admin/asesmen/${asesmenId}`);
-  }
   async function handleDeleteAsesmen(id: string) {
     if (!(await showConfirm(t("Hapus asesmen ini? Data soal dan pengumpulan juga akan dihapus.")))) return;
     const res = await fetch(`/api/asesmen/${id}`, { method: "DELETE" });
@@ -138,18 +124,16 @@ export default function SuperAdminKelasDetailPage() {
     loadKelas();
   }
 
-  function openBuatTugas() {
-    setEditingTugas(null);
-    setShowModalTugas(true);
-  }
-  function openEditTugas(tugas: TugasData) {
-    setEditingTugas(tugas);
-    setShowModalTugas(true);
-  }
   async function handleDeleteTugas(id: string) {
     if (!(await showConfirm(t("Hapus tugas ini?")))) return;
     await fetch(`/api/tugas/${id}`, { method: "DELETE" });
     loadKelas();
+  }
+
+  async function handleDeleteMateri(id: string) {
+    if (!(await showConfirm(t("Hapus materi ini?")))) return;
+    const response = await fetch(`/api/materi/${id}`, { method: "DELETE" });
+    if (response.ok) await loadKelas();
   }
 
   async function handleRemoveTeacher(guruId: string) {
@@ -171,9 +155,6 @@ export default function SuperAdminKelasDetailPage() {
     }
   }
 
-  function handleEditPengumuman(data: PengumumanData) {
-    setEditingPengumuman(data);
-  }
   async function handleDeletePengumuman(id: string) {
     if (!(await showConfirm(t("Hapus pengumuman ini?")))) return;
     await fetch(`/api/pengumuman/${id}`, { method: "DELETE" });
@@ -348,21 +329,6 @@ export default function SuperAdminKelasDetailPage() {
 
       {section === null && (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <Button size="sm" className="w-full sm:w-auto" onClick={() => setShowModalPengumuman(true)}>
-              + {t("Buat Konten")}
-            </Button>
-            <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={openBuatQuiz}>
-              + {t("Buat Quiz")}
-            </Button>
-            <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={openBuatUjian}>
-              + {t("Buat Ujian Online")}
-            </Button>
-            <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={openBuatTugas}>
-              + {t("Tugas")}
-            </Button>
-          </div>
-
           <div className="mt-6 space-y-3 border-t border-border pt-5">
         <div><h2 className="text-base font-bold text-foreground">{t("Aktivitas Kelas")}</h2><p className="mt-1 text-xs text-[#8290a3]">{t("Pengumuman, materi, tugas, dan asesmen di kelas ini.")}</p></div>
         <KelasFeedFilter value={feedFilter} onChange={setFeedFilter} />
@@ -376,9 +342,7 @@ export default function SuperAdminKelasDetailPage() {
                   key={`p-${i}`}
                   data={item.data}
                   currentUserId={me?.id ?? ""}
-                  onEdit={handleEditPengumuman}
                   onDelete={handleDeletePengumuman}
-                  onSend={setSendingPengumuman}
                 />
               );
             }
@@ -389,14 +353,12 @@ export default function SuperAdminKelasDetailPage() {
                   data={item.data}
                   currentUserId={me?.id ?? ""}
                   role="SUPER_ADMIN"
-                  onEdit={openEditTugas}
                   onDelete={handleDeleteTugas}
-                  onSend={setSendingTugas}
                 />
               );
             }
             if (item.tipe === "MATERI") {
-              return <MateriCard key={`m-${i}`} data={item.data} />;
+              return <MateriCard key={`m-${i}`} data={item.data} isEditable onDelete={handleDeleteMateri} />;
             }
             const a = item.data;
             return (
@@ -410,7 +372,7 @@ export default function SuperAdminKelasDetailPage() {
                     <Badge tone="brand">{t(a.tipe === "KUIS" ? "Kuis" : "Ujian Online")}</Badge>
                     {a.mapel && <Badge tone="gray"><TranslateContent text={a.mapel.nama} textClassName="inline" /></Badge>}
                   </div>
-                  {me?.id === a.guru?.id && (
+                  {(
                     <div className="relative" data-options-menu>
                       <button
                         type="button"
@@ -425,16 +387,6 @@ export default function SuperAdminKelasDetailPage() {
                       </button>
                       {openAsesmenOptionsId === a.id && (
                         <div onClick={(event) => event.stopPropagation()} className="absolute right-0 top-9 z-20 w-32 overflow-hidden rounded-lg border border-border bg-white py-1 text-left shadow-md">
-                          {a.status === "PROSES" && (
-                            <button type="button" onClick={() => { setOpenAsesmenOptionsId(null); setEditingAsesmen(a as AsesmenData); }} className="block w-full cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-[#6B85F6]/10">
-                              {t("Edit")}
-                            </button>
-                          )}
-                          {a.status === "SELESAI" && (
-                            <button type="button" onClick={() => { setOpenAsesmenOptionsId(null); setSendingAsesmen(a); }} className="block w-full cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-[#6B85F6]/10">
-                              {t("Kirim ke")}
-                            </button>
-                          )}
                           <button type="button" onClick={() => { setOpenAsesmenOptionsId(null); void handleDeleteAsesmen(a.id); }} className="block w-full cursor-pointer px-3 py-2 text-xs font-medium text-red-500 hover:bg-red-50">
                             {t("Hapus")}
                           </button>
@@ -476,14 +428,6 @@ export default function SuperAdminKelasDetailPage() {
         }))}
         onClose={() => setShowTambahGuru(false)}
         onSuccess={() => void loadKelas()}
-      />
-
-      <ModalBuatAsesmen
-        open={showModalAsesmen}
-        onClose={() => setShowModalAsesmen(false)}
-        onSuccess={handleAsesmenSuccess}
-        defaultKelasId={kelasId}
-        fixedTipe={asesmenFixedTipe}
       />
 
       <ModalTugas
