@@ -26,13 +26,13 @@ import KelasDirectory from "@/components/kelas/KelasDirectory";
 import BulkDeleteControls from "@/components/shared/BulkDeleteControls";
 import RoleSidebar from "@/components/RoleSidebar";
 import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
-import FeedbackAdminPanel from "@/components/FeedbackAdminPanel";
+import FeedbackInboxPage from "@/components/FeedbackInboxPage";
 import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "var(--accent)";
 
 type AccountRole = "SISWA" | "GURU";
-type Tab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA";
+type Tab = "DASHBOARD" | "KELAS" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MASUKAN";
 
 interface AdminDashboardData {
   statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number; tugasDinilai: number; rataRataNilaiTugas: number };
@@ -62,6 +62,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "MAPEL", label: "Mata Pelajaran" },
   { key: "LAPORAN", label: "Laporan" },
   { key: "PERFORMA", label: "Performa Akademik" },
+  { key: "MASUKAN", label: "Lihat Masukan" },
 ];
 
 const FIELD_CLASS = "mt-1 min-h-10 min-w-0 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-foreground outline-none focus:border-accent";
@@ -105,7 +106,6 @@ export default function AdminDashboard() {
   const [akunMode, setAkunMode] = useState<"create" | "edit">("create");
   const [akunDefaultRole, setAkunDefaultRole] = useState<"SISWA" | "GURU">("SISWA");
   const [editingAkun, setEditingAkun] = useState<any>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
   const [bulkImportRole, setBulkImportRole] = useState<AccountRole | null>(null);
 
   useEffect(() => {
@@ -123,6 +123,21 @@ export default function AdminDashboard() {
     } else if (TABS.some((tab) => tab.key === requestedTab)) {
       setActiveTab(requestedTab as Tab);
     }
+  }, []);
+
+  useEffect(() => {
+    function syncTabFromHistory() {
+      const requestedTab = new URLSearchParams(window.location.search).get("tab");
+      if (requestedTab === "SISWA" || requestedTab === "GURU") {
+        setAccountRole(requestedTab);
+        setActiveTab("AKUN");
+      } else {
+        setActiveTab(TABS.some((tab) => tab.key === requestedTab) ? requestedTab as Tab : "DASHBOARD");
+      }
+    }
+
+    window.addEventListener("popstate", syncTabFromHistory);
+    return () => window.removeEventListener("popstate", syncTabFromHistory);
   }, []);
 
   useEffect(() => {
@@ -330,11 +345,16 @@ export default function AdminDashboard() {
   });
 
   function openAdminTab(tab: Tab | AccountRole) {
+    const previousTab = activeTab;
     if (tab === "SISWA" || tab === "GURU") {
       setAccountRole(tab);
       setActiveTab("AKUN");
     } else {
       setActiveTab(tab);
+    }
+    if (tab === "MASUKAN" || previousTab === "MASUKAN") {
+      const nextTab = tab === "SISWA" || tab === "GURU" ? "AKUN" : tab;
+      router.push(`/admin?tab=${nextTab}`, { scroll: false });
     }
     setSidebarOpen(false);
   }
@@ -374,9 +394,9 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setShowFeedback(true)}
-              aria-label={t("Masukan")}
-              title={t("Masukan")}
+              onClick={() => openAdminTab("MASUKAN")}
+              aria-label={t("Lihat Masukan")}
+              title={t("Lihat Masukan")}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
@@ -415,14 +435,15 @@ export default function AdminDashboard() {
 
         <RoleSidebar
           role="ADMIN"
-          activeKey={activeTab}
+          activeKey={activeTab === "MASUKAN" ? "DASHBOARD" : activeTab}
           open={sidebarOpen}
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
-          onFeedback={() => setShowFeedback(true)}
-          onNavigate={(key) => setActiveTab(key as Tab)}
+          onFeedback={() => openAdminTab("MASUKAN")}
+          onNavigate={(key) => openAdminTab(key as Tab)}
           dashboardLabel="Dashboard Admin"
+          sectionLabel={activeTab === "MASUKAN" ? "Lihat Masukan" : undefined}
           ariaLabel={t("Navigasi admin")}
         />
 
@@ -809,6 +830,10 @@ export default function AdminDashboard() {
               )}
             </div>
           )}
+
+          {!loading && activeTab === "MASUKAN" && (
+            <FeedbackInboxPage onBack={() => openAdminTab("DASHBOARD")} />
+          )}
         </main>
       </div>
 
@@ -859,9 +884,6 @@ export default function AdminDashboard() {
         defaultRole={akunDefaultRole}
         initialData={editingAkun}
       />
-      <Modal open={showFeedback} onClose={() => setShowFeedback(false)} title={t("Masukan Guru dan Siswa")} maxWidth="max-w-3xl">
-        <FeedbackAdminPanel />
-      </Modal>
       <BulkImportDialog
         open={bulkImportRole !== null}
         onClose={() => setBulkImportRole(null)}

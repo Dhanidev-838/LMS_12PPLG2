@@ -89,6 +89,17 @@ export default function SuperAdminLayout({
             </Link>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/super-admin?tab=MASUKAN")}
+              aria-label={t("Lihat Masukan")}
+              title={t("Lihat Masukan")}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+            </button>
             <ThemeToggle theme={theme} onToggle={() => setTheme((value) => (value === "light" ? "dark" : "light"))} />
             {name && (
               <div className="hidden text-right sm:block">
@@ -110,6 +121,7 @@ export default function SuperAdminLayout({
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
+          onFeedback={() => router.push("/super-admin?tab=MASUKAN")}
           dashboardLabel="Dashboard Super Admin"
           ariaLabel={t("Navigasi Super Admin")}
         />

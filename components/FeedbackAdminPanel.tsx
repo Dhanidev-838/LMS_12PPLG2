@@ -47,10 +47,11 @@ export default function FeedbackAdminPanel() {
     setBusyId(id);
     setError("");
     try {
+      const currentItem = items.find((item) => item.id === id);
       const response = await fetch(`/api/feedback/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, adminReply: reply[id] ?? "" }),
+        body: JSON.stringify({ status, adminReply: reply[id] ?? currentItem?.adminReply ?? "" }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Feedback gagal diperbarui.");
@@ -89,6 +90,7 @@ export default function FeedbackAdminPanel() {
             <div>
               <p className="text-sm font-bold text-foreground">{item.user.nama}</p>
               <p className="text-xs text-muted-foreground">{item.user.email} · {item.user.role}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p>
             </div>
             <Badge tone={item.status === "SELESAI" ? "green" : item.status === "DIPROSES" ? "amber" : "brand"}>
               {t(item.status)}

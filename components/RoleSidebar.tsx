@@ -182,8 +182,8 @@ export default function RoleSidebar({
         )}
         <LanguageSelector className="mt-auto mb-3" />
         {onFeedback && (
-          <Button size="md" variant="outline" onClick={onFeedback} className="mb-2 w-full">
-            {t("Kirim Masukan")}
+          <Button size="md" variant="outline" onClick={() => { onFeedback(); onClose(); }} className="mb-2 w-full">
+            {t("Lihat Masukan")}
           </Button>
         )}
         <Button size="md" onClick={onLogout} className="w-full rounded-xl" variant="outline">

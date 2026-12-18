@@ -28,7 +28,7 @@ import ModalTambahKelasRombel from "@/components/kelas/ModalTambahKelasRombel";
 import KelasDirectory from "@/components/kelas/KelasDirectory";
 import RoleSidebar from "@/components/RoleSidebar";
 import AcademicPerformanceSummary from "@/components/AcademicPerformanceSummary";
-import FeedbackAdminPanel from "@/components/FeedbackAdminPanel";
+import FeedbackInboxPage from "@/components/FeedbackInboxPage";
 import BulkImportDialog from "@/components/BulkImportDialog";
 
 const BRAND = "#6B85F6";
@@ -41,7 +41,7 @@ const ACCOUNT_ROLES: { value: AccountRole; label: string }[] = [
   { value: "ADMIN", label: "Admin" }, { value: "KEPSEK", label: "Kepala Sekolah" },
   { value: "KURIKULUM", label: "Kurikulum" }, { value: "SUPER_ADMIN", label: "Super Admin" },
 ];
-type Tab = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI";
+type Tab = "DASHBOARD" | "KELAS" | "ROMBEL" | "AKUN" | "MAPEL" | "LAPORAN" | "PERFORMA" | "MATERI" | "MASUKAN";
 
 interface AdminDashboardData {
   statistik: { kelas: number; siswa: number; guru: number; asesmen: number; tugas: number; materi: number; mapel: number; laporanPending: number; kuis: number; ujian: number; rataRataNilai: number; submissionDinilai: number; tugasDibuat: number; tugasDikumpulkan: number; tugasDinilai: number; rataRataNilaiTugas: number };
@@ -72,6 +72,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "MAPEL", label: "Mata Pelajaran" },
   { key: "LAPORAN", label: "Laporan" },
   { key: "PERFORMA", label: "Performa Akademik" },
+  { key: "MASUKAN", label: "Lihat Masukan" },
 ];
 
 const FIELD_CLASS = "mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-foreground outline-none focus:border-accent";
@@ -123,7 +124,6 @@ export default function AdminDashboard() {
   const [akunMode, setAkunMode] = useState<"create" | "edit">("create");
   const [akunDefaultRole, setAkunDefaultRole] = useState<"SISWA" | "GURU">("SISWA");
   const [editingAkun, setEditingAkun] = useState<any>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
   const [bulkImportRole, setBulkImportRole] = useState<"SISWA" | "GURU" | null>(null);
 
   useEffect(() => {
@@ -141,6 +141,21 @@ export default function AdminDashboard() {
     } else if (TABS.some((tab) => tab.key === requestedTab)) {
       setActiveTab(requestedTab as Tab);
     }
+  }, []);
+
+  useEffect(() => {
+    function syncTabFromHistory() {
+      const requestedTab = new URLSearchParams(window.location.search).get("tab");
+      if (ACCOUNT_ROLES.some(({ value }) => value === requestedTab)) {
+        setAccountRole(requestedTab as AccountRole);
+        setActiveTab("AKUN");
+      } else {
+        setActiveTab(TABS.some((tab) => tab.key === requestedTab) ? requestedTab as Tab : "DASHBOARD");
+      }
+    }
+
+    window.addEventListener("popstate", syncTabFromHistory);
+    return () => window.removeEventListener("popstate", syncTabFromHistory);
   }, []);
 
   useEffect(() => {
@@ -378,11 +393,16 @@ export default function AdminDashboard() {
   });
 
   function openAdminTab(tab: Tab | AccountRole) {
+    const previousTab = activeTab;
     if (ACCOUNT_ROLES.some(({ value }) => value === tab)) {
       setAccountRole(tab as AccountRole);
       setActiveTab("AKUN");
     } else {
       setActiveTab(tab as Tab);
+    }
+    if (tab === "MASUKAN" || previousTab === "MASUKAN") {
+      const nextTab = ACCOUNT_ROLES.some(({ value }) => value === tab) ? "AKUN" : tab;
+      router.push(`/super-admin?tab=${nextTab}`, { scroll: false });
     }
     setSidebarOpen(false);
   }
@@ -422,9 +442,9 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setShowFeedback(true)}
-              aria-label={t("Masukan")}
-              title={t("Masukan")}
+              onClick={() => openAdminTab("MASUKAN")}
+              aria-label={t("Lihat Masukan")}
+              title={t("Lihat Masukan")}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
@@ -463,20 +483,21 @@ export default function AdminDashboard() {
 
         <RoleSidebar
           role="SUPER_ADMIN"
-          activeKey={activeTab}
+          activeKey={activeTab === "MASUKAN" ? "DASHBOARD" : activeTab}
           open={sidebarOpen}
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
-          onFeedback={() => setShowFeedback(true)}
+          onFeedback={() => openAdminTab("MASUKAN")}
           onNavigate={(key) => {
             if (key === "MATERI" || key === "ASESMEN" || key === "TUGAS") {
               router.push(key === "MATERI" ? "/super-admin/materi" : `/super-admin/${key.toLowerCase()}`);
               return;
             }
-            setActiveTab(key as Tab);
+            openAdminTab(key as Tab);
           }}
           dashboardLabel="Dashboard Super Admin"
+          sectionLabel={activeTab === "MASUKAN" ? "Lihat Masukan" : undefined}
           ariaLabel={t("Navigasi admin")}
         />
 
@@ -882,6 +903,10 @@ export default function AdminDashboard() {
               )}
             </div>
           )}
+
+          {!loading && activeTab === "MASUKAN" && (
+            <FeedbackInboxPage onBack={() => openAdminTab("DASHBOARD")} />
+          )}
         </main>
       </div>
 
@@ -932,9 +957,6 @@ export default function AdminDashboard() {
         defaultRole={akunDefaultRole}
         initialData={editingAkun}
       />
-      <Modal open={showFeedback} onClose={() => setShowFeedback(false)} title={t("Masukan Guru dan Siswa")} maxWidth="max-w-3xl">
-        <FeedbackAdminPanel />
-      </Modal>
       <BulkImportDialog
         open={bulkImportRole !== null}
         onClose={() => setBulkImportRole(null)}
