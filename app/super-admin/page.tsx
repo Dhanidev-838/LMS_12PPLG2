@@ -357,10 +357,12 @@ export default function AdminDashboard() {
 
   function toggleAkunMenu(id: string, trigger: HTMLElement) {
   const rect = trigger.getBoundingClientRect();
-  const menuHeight = 80;
-  const openUp = rect.bottom + menuHeight > window.innerHeight;
+  const menuHeight = 112;
+  const bottomSafeArea = window.innerWidth < 1024 ? 88 : 8;
+  const availableBottom = window.innerHeight - bottomSafeArea;
+  const openUp = rect.bottom + menuHeight > availableBottom;
   setAkunMenuPos({
-    top: openUp ? rect.top - menuHeight - 4 : rect.bottom + 4,
+    top: openUp ? Math.max(8, rect.top - menuHeight - 4) : Math.min(rect.bottom + 4, availableBottom - menuHeight),
     right: window.innerWidth - rect.right,
   });
   setOpenAkunMenuId((current) => (current === id ? null : id));
@@ -796,7 +798,7 @@ export default function AdminDashboard() {
                       <tr key={s.id} onClick={() => router.push(`/profil/${s.id}`)} className="cursor-pointer hover:bg-[#6B85F6]/10">
                         <td className="py-3 text-xs text-muted-foreground">{index + 1}</td>
                         <td className="py-3"><Avatar foto={s.fotoProfil} nama={s.nama} /></td>
-                        <td className="py-3 font-semibold text-foreground">{s.nama}</td><td className="py-3 text-xs text-muted-foreground">{s.email}</td><td className="py-3 text-xs text-muted-foreground">{s.nis ?? "-"}</td>
+                        <td className="py-3 font-semibold text-foreground"><TranslateContent text={s.nama} textClassName="font-semibold text-foreground" /></td><td className="py-3 text-xs text-muted-foreground">{s.email}</td><td className="py-3 text-xs text-muted-foreground">{s.nis ?? "-"}</td>
                         <td className="py-3"><Badge tone={s.accountStatus === "INACTIVE" ? "red" : "green"}>{t(s.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}</Badge></td>
                         <td
                           className="py-3 text-xs text-muted-foreground"
@@ -804,7 +806,7 @@ export default function AdminDashboard() {
                         >
                           {s.kelasSiswa?.length ?? 0} {t("Kelas")}
                         </td>
-                        <td className="py-3 text-xs text-muted-foreground">{s.kelasReferensi?.label ?? "-"}</td>
+                        <td className="py-3 text-xs text-muted-foreground">{s.kelasReferensi?.label ? <TranslateContent text={s.kelasReferensi.label} textClassName="text-xs text-muted-foreground" /> : "-"}</td>
                         <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(s.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === s.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(s); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(s); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(s.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(s.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>
@@ -842,9 +844,9 @@ export default function AdminDashboard() {
                       <tr key={g.id} onClick={() => router.push(`/profil/${g.id}`)} className="cursor-pointer hover:bg-[#6B85F6]/10">
                         <td className="py-3 text-xs text-muted-foreground">{index + 1}</td>
                         <td className="py-3"><Avatar foto={g.fotoProfil} nama={g.nama} /></td>
-                        <td className="py-3 font-semibold text-foreground">{g.nama}</td><td className="py-3 text-xs text-muted-foreground">{g.email}</td><td className="py-3 text-xs text-muted-foreground">{g.nik ?? "-"}</td>
+                        <td className="py-3 font-semibold text-foreground"><TranslateContent text={g.nama} textClassName="font-semibold text-foreground" /></td><td className="py-3 text-xs text-muted-foreground">{g.email}</td><td className="py-3 text-xs text-muted-foreground">{g.nik ?? "-"}</td>
                         <td className="py-3"><Badge tone={g.accountStatus === "INACTIVE" ? "red" : "green"}>{t(g.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}</Badge></td>
-                        <td className="py-3 text-xs text-muted-foreground">{Array.from(new Set(g.kelasGuruMapel?.map((item) => item.mapel.nama) ?? [])).join(", ") || t("Belum ada mapel")}</td>
+                        <td className="py-3 text-xs text-muted-foreground"><TranslateContent text={Array.from(new Set(g.kelasGuruMapel?.map((item) => item.mapel.nama) ?? [])).join(", ") || t("Belum ada mapel")} textClassName="text-xs text-muted-foreground" /></td>
                         <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(g.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === g.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(g); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(g); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(g.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(g.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>

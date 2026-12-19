@@ -48,6 +48,7 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
   const pageKey = `${pathname}\0${locale}`;
   const showTranslation = translatedPageKey === pageKey;
   const isMinimized = minimizedPageKey === pageKey;
+  const canShowTranslationButton = /^\/(admin|super-admin|kepsek|kurikulum|guru|siswa|profil)(\/|$)/.test(pathname);
 
   const register = useCallback((id: string, text: string, entryLocale: Locale) => {
     if (!text.trim()) return () => {};
@@ -83,7 +84,11 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
   const allTranslated = translatableEntries.length > 0 && missingEntries.length === 0;
 
   async function translatePage() {
-    if (loading || entries.length === 0) return;
+    if (loading) return;
+    if (entries.length === 0) {
+      setErrorState({ pageKey, message: t("Tidak ada konten yang dapat diterjemahkan di halaman ini.") });
+      return;
+    }
 
     if (allTranslated) {
       setTranslatedPageKey((current) => current === pageKey ? null : pageKey);
@@ -176,8 +181,8 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
   return (
     <TranslationContext.Provider value={contextValue}>
       {children}
-      {entries.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
+      {canShowTranslationButton && (
+        <div className="fixed right-3 top-20 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 lg:bottom-4 lg:right-4 lg:top-auto lg:max-w-[calc(100vw-2rem)]">
           {!isMinimized && errorState?.pageKey === pageKey && (
             <p role="alert" className="max-w-sm rounded-lg border border-danger bg-surface px-3 py-2 text-xs text-danger shadow-lg">
               {errorState.message}
