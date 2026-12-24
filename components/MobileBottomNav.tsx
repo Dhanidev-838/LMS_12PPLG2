@@ -79,7 +79,7 @@ export default function MobileBottomNav({ role, activeKey, onLinkClick, onNaviga
               }
             }}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[18px] px-1 text-[10px] font-semibold ${center ? `-mt-5 h-16 ${active ? "bg-accent text-accent-foreground shadow-lg" : "text-muted-foreground"}` : active ? "bg-accent-subtle text-accent-text" : "text-muted-foreground"}`}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[18px] px-1 text-[10px] font-semibold ${center ? "-mt-5 h-16 bg-accent text-accent-foreground shadow-lg" : active ? "bg-accent-subtle text-accent-text" : "text-muted-foreground"}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
               {ICONS[item.key]}
