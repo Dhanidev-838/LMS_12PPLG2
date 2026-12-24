@@ -8,6 +8,7 @@ import {
   useId,
   useMemo,
   useState,
+  useRef,
 } from "react";
 import { usePathname } from "next/navigation";
 import { type Locale, useLanguage } from "@/lib/i18n";
@@ -45,6 +46,11 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
   const [minimizedPageKey, setMinimizedPageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorState, setErrorState] = useState<{ pageKey: string; message: string } | null>(null);
+  const floatingRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+  const [floatingPosition, setFloatingPosition] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const pageKey = `${pathname}\0${locale}`;
   const showTranslation = translatedPageKey === pageKey;
   const isMinimized = minimizedPageKey === pageKey;
@@ -178,11 +184,103 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
         : t("Lihat terjemahan")
       : t("Terjemahkan halaman via DeepL");
 
+  useEffect(() => {
+    if (!floatingPosition && floatingRef.current) {
+      const rect = floatingRef.current.getBoundingClientRect();
+      setFloatingPosition({
+        x: window.innerWidth - rect.width - 12,
+        y: window.innerWidth < 1024 ? 80 : Math.max(12, window.innerHeight - rect.height - 16),
+      });
+    }
+  }, [floatingPosition, canShowTranslationButton, isMinimized]);
+
+  useEffect(() => {
+    function keepInsideViewport() {
+      if (!floatingRef.current) return;
+      const rect = floatingRef.current.getBoundingClientRect();
+      setFloatingPosition((current) => {
+        if (!current) return current;
+        return {
+          x: Math.max(8, Math.min(current.x, window.innerWidth - rect.width - 8)),
+          y: Math.max(8, Math.min(current.y, window.innerHeight - rect.height - 8)),
+        };
+      });
+    }
+    window.addEventListener("resize", keepInsideViewport);
+    return () => window.removeEventListener("resize", keepInsideViewport);
+  }, []);
+
+  function startFloatingDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const rect = floatingRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const position = floatingPosition ?? { x: rect.left, y: rect.top };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: position.x,
+      originY: position.y,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveFloatingDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    suppressClickRef.current = true;
+    setDragging(true);
+    const rect = floatingRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+    setFloatingPosition({
+      x: Math.max(8, Math.min(drag.originX + dx, maxX)),
+      y: Math.max(8, Math.min(drag.originY + dy, maxY)),
+    });
+  }
+
+  function stopFloatingDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (floatingRef.current) {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    }
+    dragRef.current = null;
+    setDragging(false);
+    if (!drag.moved) return;
+    setFloatingPosition((current) => {
+      if (!current || !floatingRef.current) return current;
+      const rect = floatingRef.current.getBoundingClientRect();
+      const snapToLeft = current.x + rect.width / 2 < window.innerWidth / 2;
+      return {
+        x: snapToLeft ? 8 : Math.max(8, window.innerWidth - rect.width - 8),
+        y: Math.max(8, Math.min(current.y, window.innerHeight - rect.height - 8)),
+      };
+    });
+    window.setTimeout(() => { suppressClickRef.current = false; }, 0);
+  }
+
   return (
     <TranslationContext.Provider value={contextValue}>
       {children}
       {canShowTranslationButton && (
-        <div className="fixed right-3 top-20 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 lg:bottom-4 lg:right-4 lg:top-auto lg:max-w-[calc(100vw-2rem)]">
+        <div
+          ref={floatingRef}
+          style={floatingPosition ? { left: floatingPosition.x, top: floatingPosition.y } : undefined}
+          onPointerDown={startFloatingDrag}
+          onPointerMove={moveFloatingDrag}
+          onPointerUp={stopFloatingDrag}
+          onPointerCancel={stopFloatingDrag}
+          className={`${floatingPosition ? "fixed" : "fixed right-3 top-20 lg:bottom-4 lg:right-4 lg:top-auto"} z-40 flex max-w-[calc(100vw-1.5rem)] touch-none select-none flex-col items-end gap-2 lg:max-w-[calc(100vw-2rem)] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+        >
           {!isMinimized && errorState?.pageKey === pageKey && (
             <p role="alert" className="max-w-sm rounded-lg border border-danger bg-surface px-3 py-2 text-xs text-danger shadow-lg">
               {errorState.message}
@@ -191,7 +289,13 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
           {isMinimized ? (
             <button
               type="button"
-              onClick={() => setMinimizedPageKey(null)}
+              onClick={(event) => {
+                if (suppressClickRef.current) {
+                  event.preventDefault();
+                  return;
+                }
+                setMinimizedPageKey(null);
+              }}
               aria-label={t("Terjemahkan halaman via DeepL")}
               title={t("Terjemahkan halaman via DeepL")}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent/90"
@@ -205,7 +309,13 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
             <div className="flex items-center rounded-full bg-accent p-1 shadow-lg">
               <button
                 type="button"
-                onClick={() => void translatePage()}
+                onClick={(event) => {
+                  if (suppressClickRef.current) {
+                    event.preventDefault();
+                    return;
+                  }
+                  void translatePage();
+                }}
                 disabled={loading}
                 className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70"
               >
@@ -213,7 +323,13 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
               </button>
               <button
                 type="button"
-                onClick={() => setMinimizedPageKey(pageKey)}
+                onClick={(event) => {
+                  if (suppressClickRef.current) {
+                    event.preventDefault();
+                    return;
+                  }
+                  setMinimizedPageKey(pageKey);
+                }}
                 aria-label={t("Sembunyikan tombol terjemahan")}
                 title={t("Sembunyikan tombol terjemahan")}
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-lg font-semibold text-white/85 transition-colors hover:bg-white/15 hover:text-white"

@@ -250,16 +250,16 @@ export default function ProfilPage() {
                 )}
                 <div className="profile-card grid gap-4 lg:grid-cols-[1.12fr_.88fr]">
                   <div className="profile-card-header relative overflow-hidden rounded-[28px] bg-accent p-6 text-white shadow-[0_20px_50px_rgba(48,64,145,0.18)] sm:p-8">
-                    <div className="relative flex items-start justify-between gap-3">
-                      <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[.14em] text-white/90">
+                    <div className="relative flex flex-wrap items-start justify-between gap-2">
+                      <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-white/90 sm:text-[11px] sm:tracking-[.14em]">
                         {t("Profil")} {t(roleLabel[profil.role])}
                       </span>
-                      <div className="no-print flex items-center gap-2">
+                      <div className="no-print ml-auto flex flex-nowrap items-center gap-1.5 sm:gap-2">
                         <button
                           type="button"
                           onClick={() => window.print()}
                           title={t("Cetak profil")}
-                          className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#435ac2] shadow-sm hover:bg-white/90"
+                          className="flex min-h-9 shrink-0 cursor-pointer whitespace-nowrap items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-[11px] font-semibold leading-none text-[#435ac2] shadow-sm hover:bg-white/90 sm:px-3 sm:text-xs"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
                             <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
@@ -270,7 +270,7 @@ export default function ProfilPage() {
                         {profil.isSelf && (
                           <button
                             onClick={() => setShowEdit(true)}
-                            className="cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#435ac2] hover:bg-white/90"
+                            className="min-h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-white px-2.5 py-1.5 text-[11px] font-semibold leading-none text-[#435ac2] hover:bg-white/90 sm:px-3 sm:text-xs"
                           >
                             {t("Edit Profile")}
                           </button>
