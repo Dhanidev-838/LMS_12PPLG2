@@ -48,7 +48,9 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
   const [errorState, setErrorState] = useState<{ pageKey: string; message: string } | null>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressIconClickRef = useRef(false);
   const [floatingPosition, setFloatingPosition] = useState<{ x: number; y: number } | null>(null);
+  const [floatingEdge, setFloatingEdge] = useState<"left" | "right">("right");
   const [dragging, setDragging] = useState(false);
   const pageKey = `${pathname}\0${locale}`;
   const showTranslation = translatedPageKey === pageKey;
@@ -254,15 +256,18 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
     dragRef.current = null;
     setDragging(false);
     if (!drag.moved) return;
+    suppressIconClickRef.current = true;
     setFloatingPosition((current) => {
       if (!current || !floatingRef.current) return current;
       const rect = floatingRef.current.getBoundingClientRect();
       const snapToLeft = current.x + rect.width / 2 < window.innerWidth / 2;
+      setFloatingEdge(snapToLeft ? "left" : "right");
       return {
         x: snapToLeft ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
         y: Math.max(12, Math.min(current.y, window.innerHeight - rect.height - 12)),
       };
     });
+    window.setTimeout(() => { suppressIconClickRef.current = false; }, 150);
   }
 
   return (
@@ -271,8 +276,8 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
       {canShowTranslationButton && (
         <div
           ref={floatingRef}
-          style={floatingPosition ? { left: floatingPosition.x, top: floatingPosition.y } : undefined}
-          className={`${floatingPosition ? "fixed" : "fixed right-3 top-20 lg:bottom-4 lg:right-4 lg:top-auto"} z-40 flex max-w-[calc(100vw-1.5rem)] select-none flex-col items-end gap-2 lg:max-w-[calc(100vw-2rem)]`}
+          style={dragging && floatingPosition ? { left: floatingPosition.x, top: floatingPosition.y } : floatingPosition ? { top: floatingPosition.y } : undefined}
+          className={`fixed z-40 flex max-w-[calc(100vw-1.5rem)] select-none flex-col items-end gap-2 lg:max-w-[calc(100vw-2rem)] ${floatingEdge === "left" ? "left-3" : "right-3"} ${floatingPosition ? "" : "top-20 lg:bottom-4 lg:top-auto"}`}
         >
           {!isMinimized && errorState?.pageKey === pageKey && (
             <p role="alert" className="max-w-sm rounded-lg border border-danger bg-surface px-3 py-2 text-xs text-danger shadow-lg">
@@ -282,7 +287,14 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
           {isMinimized ? (
             <button
               type="button"
-              onClick={() => setMinimizedPageKey(null)}
+              onPointerDown={startFloatingDrag}
+              onPointerMove={moveFloatingDrag}
+              onPointerUp={stopFloatingDrag}
+              onPointerCancel={stopFloatingDrag}
+              onClick={() => {
+                if (suppressIconClickRef.current) return;
+                setMinimizedPageKey(null);
+              }}
               aria-label={t("Terjemahkan halaman via DeepL")}
               title={t("Terjemahkan halaman via DeepL")}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent/90"
@@ -293,7 +305,7 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
               </svg>
             </button>
           ) : (
-            <div className="flex items-center rounded-full bg-accent p-1 shadow-lg">
+            <div className={`flex items-center rounded-full bg-accent p-1 shadow-lg ${floatingEdge === "right" ? "flex-row-reverse" : "flex-row"}`}>
               <button
                 type="button"
                 onPointerDown={startFloatingDrag}
@@ -302,12 +314,11 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
                 onPointerCancel={stopFloatingDrag}
                 aria-label={t("Geser tombol terjemahan")}
                 title={t("Geser tombol terjemahan")}
-                className={`flex h-9 w-7 touch-none items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/15 hover:text-white ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+                className={`flex h-9 w-9 touch-none items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
-                  <circle cx="8" cy="7" r="1.4" /><circle cx="16" cy="7" r="1.4" />
-                  <circle cx="8" cy="12" r="1.4" /><circle cx="16" cy="12" r="1.4" />
-                  <circle cx="8" cy="17" r="1.4" /><circle cx="16" cy="17" r="1.4" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
                 </svg>
               </button>
               <button
