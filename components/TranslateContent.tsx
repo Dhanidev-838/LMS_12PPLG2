@@ -190,10 +190,28 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
       const rect = floatingRef.current.getBoundingClientRect();
       setFloatingPosition({
         x: window.innerWidth - rect.width - 12,
-        y: window.innerWidth < 1024 ? 80 : Math.max(12, window.innerHeight - rect.height - 16),
+        y: window.innerWidth < 1024 ? 84 : Math.max(12, window.innerHeight - rect.height - 16),
       });
     }
   }, [floatingPosition, canShowTranslationButton, isMinimized]);
+
+  useEffect(() => {
+    if (!floatingRef.current) return;
+    const rect = floatingRef.current.getBoundingClientRect();
+    setFloatingPosition((current) => {
+      if (!current) return current;
+      if (isMinimized) {
+        return {
+          x: floatingEdge === "left" ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
+          y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
+        };
+      }
+      return {
+        x: floatingEdge === "left" ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
+        y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
+      };
+    });
+  }, [isMinimized, floatingEdge]);
 
   useEffect(() => {
     function keepInsideViewport() {
@@ -203,7 +221,7 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
         if (!current) return current;
         return {
           x: Math.max(12, Math.min(current.x, window.innerWidth - rect.width - 12)),
-          y: Math.max(12, Math.min(current.y, window.innerHeight - rect.height - 12)),
+          y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
         };
       });
     }
@@ -238,10 +256,10 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
     const rect = floatingRef.current?.getBoundingClientRect();
     if (!rect) return;
     const maxX = Math.max(12, window.innerWidth - rect.width - 12);
-    const maxY = Math.max(12, window.innerHeight - rect.height - 12);
+    const maxY = Math.max(84, window.innerHeight - rect.height - 12);
     setFloatingPosition({
       x: Math.max(12, Math.min(drag.originX + dx, maxX)),
-      y: Math.max(12, Math.min(drag.originY + dy, maxY)),
+      y: Math.max(84, Math.min(drag.originY + dy, maxY)),
     });
   }
 
@@ -262,9 +280,10 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
       const rect = floatingRef.current.getBoundingClientRect();
       const snapToLeft = current.x + rect.width / 2 < window.innerWidth / 2;
       setFloatingEdge(snapToLeft ? "left" : "right");
+      const nextX = snapToLeft ? 12 : Math.max(12, window.innerWidth - rect.width - 12);
       return {
-        x: snapToLeft ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
-        y: Math.max(12, Math.min(current.y, window.innerHeight - rect.height - 12)),
+        x: nextX,
+        y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
       };
     });
     window.setTimeout(() => { suppressIconClickRef.current = false; }, 150);
@@ -276,8 +295,8 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
       {canShowTranslationButton && (
         <div
           ref={floatingRef}
-          style={dragging && floatingPosition ? { left: floatingPosition.x, top: floatingPosition.y } : floatingPosition ? { top: floatingPosition.y } : undefined}
-          className={`fixed z-40 flex max-w-[calc(100vw-1.5rem)] select-none flex-col items-end gap-2 lg:max-w-[calc(100vw-2rem)] ${floatingEdge === "left" ? "left-3" : "right-3"} ${floatingPosition ? "" : "top-20 lg:bottom-4 lg:top-auto"}`}
+          style={floatingPosition ? { left: floatingPosition.x, top: floatingPosition.y } : undefined}
+          className={`fixed z-40 flex max-w-[calc(100vw-1.5rem)] select-none flex-col items-end gap-2 lg:max-w-[calc(100vw-2rem)] ${floatingPosition ? "" : "right-3 top-20 lg:bottom-4 lg:top-auto"}`}
         >
           {!isMinimized && errorState?.pageKey === pageKey && (
             <p role="alert" className="max-w-sm rounded-lg border border-danger bg-surface px-3 py-2 text-xs text-danger shadow-lg">
