@@ -78,8 +78,8 @@ export default function AdminKelasDetailPage() {
     return window.localStorage.getItem("admin-theme") === "dark" ? "dark" : "light";
   });
 
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
-  const [expandedRombel, setExpandedRombel] = useState<string | null>(null);
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [busySiswaId, setBusySiswaId] = useState<string | null>(null);
   const [feedFilter, setFeedFilter] = useState<KelasFeedFilterValue>("SEMUA");
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
 
@@ -144,6 +144,32 @@ export default function AdminKelasDetailPage() {
     router.refresh();
   }
 
+  async function handleToggleSiswaStatus(siswa: SiswaDiKelas["siswa"]) {
+    const inactive = siswa.accountStatus === "INACTIVE";
+    const message = inactive
+      ? `Aktifkan akun ${siswa.nama}?`
+      : `Nonaktifkan akun ${siswa.nama}? Siswa tidak dapat login selama akun dinonaktifkan.`;
+    if (!(await showConfirm(t(message)))) return;
+    setBusySiswaId(siswa.id);
+    try {
+      const response = await fetch(`/api/akun/${encodeURIComponent(siswa.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountStatus: inactive ? "ACTIVE" : "INACTIVE" }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        await showAlert(t(result.error ?? "Status akun siswa gagal diperbarui."));
+        return;
+      }
+      await loadKelas();
+    } catch {
+      await showAlert(t("Status akun siswa gagal diperbarui."));
+    } finally {
+      setBusySiswaId(null);
+    }
+  }
+
   async function handleHapusGuru(guruId: string) {
     if (!(await showConfirm(t("Keluarkan guru ini dari kelas?")))) return;
     try {
@@ -182,21 +208,12 @@ export default function AdminKelasDetailPage() {
     );
   }
 
-  const siswaGrouped = kelas.siswa.reduce((acc: Record<string, SiswaDiKelas[]>, ks) => {
-    const label = ks.siswa.kelasReferensi?.label ?? t("Belum Ada Kelas");
-    if (!acc[label]) acc[label] = [];
-    acc[label].push(ks);
-    return acc;
-  }, {});
-
   const guruGrouped = kelas.guruMapel.reduce((acc: Record<string, GuruDiKelas[]>, gm) => {
     const label = gm.mapel.nama;
     if (!acc[label]) acc[label] = [];
     acc[label].push(gm);
     return acc;
   }, {});
-
-  Object.values(siswaGrouped).forEach((group) => group.sort((a, b) => Number(b.siswa.isActive === true) - Number(a.siswa.isActive === true)));
   Object.values(guruGrouped).forEach((group) => group.sort((a, b) => Number(b.guru.isActive === true) - Number(a.guru.isActive === true)));
 
   return (
@@ -321,68 +338,61 @@ export default function AdminKelasDetailPage() {
             {section === "SISWA" && (
               <div className="mt-3 border border-border bg-surface p-3 sm:p-4 rounded-[var(--radius-card)]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-foreground">{t("Deretan Siswa")}</p>
+                  <p className="text-sm font-bold text-foreground">{t("Daftar Siswa")}</p>
                   <p className="text-xs text-muted-foreground">{t("Keanggotaan siswa mengikuti kelas rombel akun secara otomatis.")}</p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={t("Tutup deretan siswa")}
-                      onClick={() => setSection(null)}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border text-lg text-muted-foreground hover:bg-surface-muted"
-                    >
-                      ×
-                    </button>
-                  </div>
                 </div>
 
-                {Object.keys(siswaGrouped).length === 0 ? (
+                {kelas.siswa.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("Belum ada siswa di kelas ini.")}</p>
                 ) : (
-                  <div className="space-y-3">
-                    {Object.entries(siswaGrouped).sort(([, a], [, b]) => b.filter((item) => item.siswa.isActive === true).length - a.filter((item) => item.siswa.isActive === true).length).map(([label, list]) => {
-                      const isOpen = expandedRombel === label;
-                      return (
-                        <div key={label} className="border border-border bg-surface rounded-[var(--radius-card)]">
+                  <div className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border">
+                    {[...kelas.siswa]
+                      .sort((a, b) => {
+                        const statusDiff = Number(b.siswa.accountStatus !== "INACTIVE") - Number(a.siswa.accountStatus !== "INACTIVE");
+                        if (statusDiff !== 0) return statusDiff;
+                        return a.siswa.nama.localeCompare(b.siswa.nama);
+                      })
+                      .map((ks) => (
+                        <div key={ks.siswaId} className="flex items-center gap-3 bg-surface p-3">
                           <button
-                            onClick={() => setExpandedRombel(isOpen ? null : label)}
-                            className="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left"
+                            type="button"
+                            onClick={() => router.push(`/profil/${ks.siswa.id}`)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                           >
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-bold text-foreground">{label}</p>
-                              <Badge tone="brand">{list.length} {t("Siswa")}</Badge>
+                            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-bold text-muted-foreground">
+                              {ks.siswa.fotoProfil ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={ks.siswa.fotoProfil} alt={ks.siswa.nama} className="h-full w-full object-cover" />
+                              ) : (
+                                ks.siswa.nama.charAt(0)
+                              )}
                             </div>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" strokeWidth="2" className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                              <path d="m6 9 6 6 6-6" />
-                            </svg>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p>
+                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                {ks.siswa.kelasReferensi?.label ?? t("Belum Ada Rombel")}
+                              </p>
+                              <ClassMemberPresence isActive={ks.siswa.isActive ?? false} accountStatus={ks.siswa.accountStatus ?? "ACTIVE"} t={t} />
+                            </div>
                           </button>
-                          {isOpen && (
-                            <div className="space-y-2 border-t border-border p-4">
-                              {list.map((ks) => (
-                                <div key={ks.siswaId} className="flex items-center gap-3 border border-border p-3 rounded-[var(--radius-card)]">
-                                  <button
-                                    type="button"
-                                    onClick={() => router.push(`/profil/${ks.siswa.id}`)}
-                                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-                                  >
-                                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-bold text-muted-foreground">
-                                      {ks.siswa.fotoProfil ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={ks.siswa.fotoProfil} alt={ks.siswa.nama} className="h-full w-full object-cover" />
-                                      ) : (
-                                        ks.siswa.nama.charAt(0)
-                                      )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p>                                      <ClassMemberPresence isActive={ks.siswa.isActive ?? false} accountStatus={ks.siswa.accountStatus ?? "ACTIVE"} t={t} />
-                                    </div>
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
+                          {canManageClass && (
+                            <button
+                              type="button"
+                              disabled={busySiswaId === ks.siswa.id}
+                              onClick={() => void handleToggleSiswaStatus(ks.siswa)}
+                              className={`shrink-0 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                                ks.siswa.accountStatus === "INACTIVE"
+                                  ? "border-green-200 text-green-700 hover:bg-green-50"
+                                  : "border-danger text-danger hover:bg-danger-subtle"
+                              }`}
+                            >
+                              {busySiswaId === ks.siswa.id
+                                ? t("Memproses...")
+                                : t(ks.siswa.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}
+                            </button>
                           )}
                         </div>
-                      );
-                    })}
+                      ))}
                   </div>
                 )}
               </div>

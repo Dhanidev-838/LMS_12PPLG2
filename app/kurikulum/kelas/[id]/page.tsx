@@ -15,6 +15,7 @@ import RoleSidebar from "@/components/RoleSidebar";
 import { useLanguage } from "@/lib/i18n";
 import ClassMemberPresence from "@/components/kelas/ClassMemberPresence";
 import TranslateContent from "@/components/TranslateContent";
+import ClassStudentList from "@/components/kelas/ClassStudentList";
 
 interface SiswaDiKelas {
   siswaId: string;
@@ -54,8 +55,7 @@ export default function KurikulumKelasDetailPage() {
     if (typeof window === "undefined") return "light";
     return window.localStorage.getItem("admin-theme") === "dark" ? "dark" : "light";
   });
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
-  const [expandedRombel, setExpandedRombel] = useState<string | null>(null);
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
   const [error, setError] = useState("");
   const [feedFilter, setFeedFilter] = useState<KelasFeedFilterValue>("SEMUA");
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
@@ -120,12 +120,6 @@ export default function KurikulumKelasDetailPage() {
     );
   }
 
-  const siswaGrouped = kelas.siswa.reduce((acc: Record<string, SiswaDiKelas[]>, ks) => {
-    const label = ks.siswa.kelasReferensi?.label ?? t("Belum Ada Kelas");
-    if (!acc[label]) acc[label] = [];
-    acc[label].push(ks);
-    return acc;
-  }, {});
   const guruGrouped = kelas.guruMapel.reduce((acc: Record<string, GuruDiKelas[]>, gm) => {
     const label = gm.mapel.nama;
     if (!acc[label]) acc[label] = [];
@@ -133,7 +127,6 @@ export default function KurikulumKelasDetailPage() {
     return acc;
   }, {});
 
-  Object.values(siswaGrouped).forEach((group) => group.sort((a, b) => Number(b.siswa.isActive === true) - Number(a.siswa.isActive === true)));
   Object.values(guruGrouped).forEach((group) => group.sort((a, b) => Number(b.guru.isActive === true) - Number(a.guru.isActive === true)));
 
   return (
@@ -214,34 +207,7 @@ export default function KurikulumKelasDetailPage() {
 
             {section === "SISWA" && (
               <div className="mt-3 space-y-3 rounded-[var(--radius-card)] border border-border bg-surface p-3 sm:p-4">
-                {Object.keys(siswaGrouped).length === 0 ? <p className="text-sm text-muted-foreground">{t("Belum ada siswa di kelas ini.")}</p> : Object.entries(siswaGrouped).sort(([, a], [, b]) => b.filter((item) => item.siswa.isActive === true).length - a.filter((item) => item.siswa.isActive === true).length).map(([label, list]) => {
-                  const isOpen = expandedRombel === label;
-                  return (
-                    <div key={label} className="border border-border bg-surface">
-                      <button onClick={() => setExpandedRombel(isOpen ? null : label)} className="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left">
-                        <div className="flex items-center gap-2"><p className="text-sm font-bold text-foreground">{label}</p><Badge tone="brand">{list.length} {t("Siswa")}</Badge></div>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
-                      </button>
-                      {isOpen && (
-                        <div className="space-y-2 border-t border-border p-4">
-                          {list.map((ks) => (
-                            <button key={ks.siswaId} onClick={() => router.push(`/profil/${ks.siswa.id}`)} className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border border-border p-3 text-left transition-colors hover:border-accent hover:bg-accent-subtle">
-                              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-bold text-muted-foreground">
-                                {ks.siswa.fotoProfil ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={ks.siswa.fotoProfil} alt={ks.siswa.nama} className="h-full w-full object-cover" />
-                                ) : (
-                                  ks.siswa.nama.charAt(0)
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{ks.siswa.nama}</p>                              <ClassMemberPresence isActive={ks.siswa.isActive ?? false} accountStatus={ks.siswa.accountStatus ?? "ACTIVE"} t={t} /></div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                <ClassStudentList students={kelas.siswa} />
               </div>
             )}
 
