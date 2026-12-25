@@ -190,27 +190,30 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
       const rect = floatingRef.current.getBoundingClientRect();
       setFloatingPosition({
         x: window.innerWidth - rect.width - 12,
-        y: window.innerWidth < 1024 ? 84 : Math.max(12, window.innerHeight - rect.height - 16),
+        y: window.innerWidth < 1024
+          ? 84
+          : Math.max(12, window.innerHeight - rect.height - 16),
       });
     }
   }, [floatingPosition, canShowTranslationButton, isMinimized]);
 
   useEffect(() => {
     if (!floatingRef.current) return;
-    const rect = floatingRef.current.getBoundingClientRect();
-    setFloatingPosition((current) => {
-      if (!current) return current;
-      if (isMinimized) {
-        return {
-          x: floatingEdge === "left" ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
-          y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
-        };
-      }
-      return {
-        x: floatingEdge === "left" ? 12 : Math.max(12, window.innerWidth - rect.width - 12),
-        y: Math.max(84, Math.min(current.y, window.innerHeight - rect.height - 12)),
-      };
+    const frame = window.requestAnimationFrame(() => {
+      if (!floatingRef.current) return;
+      const rect = floatingRef.current.getBoundingClientRect();
+      setFloatingPosition((current) => ({
+        x: floatingEdge === "left"
+          ? 12
+          : Math.max(12, window.innerWidth - rect.width - 12),
+        y: current
+          ? Math.max(window.innerWidth < 1024 ? 84 : 12, Math.min(current.y, window.innerHeight - rect.height - 12))
+          : window.innerWidth < 1024
+            ? 84
+            : Math.max(12, window.innerHeight - rect.height - 16),
+      }));
     });
+    return () => window.cancelAnimationFrame(frame);
   }, [isMinimized, floatingEdge]);
 
   useEffect(() => {
@@ -344,7 +347,7 @@ export function TranslatePageProvider({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={() => void translatePage()}
                 disabled={loading}
-                className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70"
+                className="shrink-0 cursor-pointer whitespace-nowrap px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70"
               >
                 {buttonLabel}
               </button>
