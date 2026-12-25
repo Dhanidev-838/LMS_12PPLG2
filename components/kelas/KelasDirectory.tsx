@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import KelasCard, { KelasData } from "@/components/KelasCard";
 import { Select } from "@/components/ui/Input";
 import { TranslatedOption } from "@/components/TranslateContent";
@@ -22,10 +22,24 @@ export default function KelasDirectory({
   onDelete,
 }: KelasDirectoryProps) {
   const { t } = useLanguage();
-  const [jurusanId, setJurusanId] = useState("");
-  const [tingkat, setTingkat] = useState("");
-  const [rombel, setRombel] = useState("");
-  const [kelasId, setKelasId] = useState("");
+  const storageKey = `kelas-directory-filter:${basePath}`;
+  const [initialFilters] = useState(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) as { jurusanId?: string; tingkat?: string; rombel?: string; kelasId?: string } : null;
+    } catch {
+      return null;
+    }
+  });
+  const [jurusanId, setJurusanId] = useState(initialFilters?.jurusanId ?? "");
+  const [tingkat, setTingkat] = useState(initialFilters?.tingkat ?? "");
+  const [rombel, setRombel] = useState(initialFilters?.rombel ?? "");
+  const [kelasId, setKelasId] = useState(initialFilters?.kelasId ?? "");
+
+  useEffect(() => {
+    window.sessionStorage.setItem(storageKey, JSON.stringify({ jurusanId, tingkat, rombel, kelasId }));
+  }, [jurusanId, kelasId, rombel, storageKey, tingkat]);
 
   const referensiList = kelasList
     .map((kelas) => kelas.kelasReferensi)

@@ -78,7 +78,7 @@ export default function AdminKelasDetailPage() {
     return window.localStorage.getItem("admin-theme") === "dark" ? "dark" : "light";
   });
 
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [busySiswaId, setBusySiswaId] = useState<string | null>(null);
   const [feedFilter, setFeedFilter] = useState<KelasFeedFilterValue>("SEMUA");
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
@@ -201,7 +201,7 @@ export default function AdminKelasDetailPage() {
     return (
       <div data-admin-theme={theme} className={`${styles.root} flex min-h-screen flex-col items-center justify-center gap-3 bg-surface-muted`}>
         <p role="alert" className="text-sm text-muted-foreground">{kelasLoadError || t("Kelas tidak ditemukan.")}</p>
-        <Button variant="outline" onClick={() => router.push("/admin")}>
+        <Button variant="outline" onClick={() => router.push("/admin?tab=KELAS")}>
           {t("Kembali")}
         </Button>
       </div>
@@ -257,7 +257,7 @@ export default function AdminKelasDetailPage() {
             <Link href={`${canManageClass ? "/admin" : "/guru"}/kelas/${kelasId}/performa`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted">
               {t("Lihat performa akademik")} →
             </Link>
-            <Button size="sm" variant="outline" onClick={() => router.push(canManageClass ? "/admin" : "/guru")}>
+            <Button size="sm" variant="outline" onClick={() => router.push(canManageClass ? "/admin?tab=KELAS" : "/guru/kelas")}>
               {t("Kembali")}
             </Button>
           </div>

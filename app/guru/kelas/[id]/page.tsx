@@ -57,7 +57,7 @@ export default function GuruKelasDetailPage() {
   const [me, setMe] = useState<{ id: string } | null>(null);
   const [error, setError] = useState("");
 
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
 
   const [showModalPengumuman, setShowModalPengumuman] = useState(false);
   const [editingPengumuman, setEditingPengumuman] = useState<PengumumanData | null>(null);
@@ -165,7 +165,7 @@ export default function GuruKelasDetailPage() {
     return (
       <div className="flex flex-col items-center gap-3 py-10">
         <p className="text-sm text-muted-foreground">{t(error || "Kelas tidak ditemukan.")}</p>
-        <Button variant="outline" onClick={() => router.push("/guru")}>
+        <Button variant="outline" onClick={() => router.push("/guru/kelas")}>
           {t("Kembali")}
         </Button>
       </div>
@@ -184,7 +184,7 @@ export default function GuruKelasDetailPage() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => router.push("/guru")}>{t("Kembali")}</Button>
+        <Button variant="outline" onClick={() => router.push("/guru/kelas")}>{t("Kembali")}</Button>
         <Link href={`/guru/kelas/${kelasId}/performa`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted">
           {t("Lihat performa akademik")} →
         </Link>

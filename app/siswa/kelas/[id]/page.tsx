@@ -48,7 +48,7 @@ export default function SiswaKelasDetailPage() {
   const [me, setMe] = useState<{ id: string } | null>(null);
   const [error, setError] = useState("");
 
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [feedFilter, setFeedFilter] = useState<KelasFeedFilterValue>("SEMUA");
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
 
@@ -89,7 +89,7 @@ export default function SiswaKelasDetailPage() {
     return (
       <div className="flex flex-col items-center gap-3 py-10">
         <p className="text-sm text-muted-foreground">{t(error || "Kelas tidak ditemukan.")}</p>
-        <Button variant="outline" onClick={() => router.push("/siswa")}>
+        <Button variant="outline" onClick={() => router.push("/siswa/kelas")}>
           {t("Kembali")}
         </Button>
       </div>
@@ -108,7 +108,7 @@ export default function SiswaKelasDetailPage() {
   return (
     <div className="mx-auto w-full max-w-5xl">
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <Button variant="outline" onClick={() => router.push("/siswa")}>{t("Kembali")}</Button>
+      <Button variant="outline" onClick={() => router.push("/siswa/kelas")}>{t("Kembali")}</Button>
       <Button onClick={() => router.push(`/siswa/kelas/${kelasId}/performa`)}>
         {t("Lihat performa akademik")} →
       </Button>

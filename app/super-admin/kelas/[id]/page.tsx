@@ -56,7 +56,7 @@ export default function SuperAdminKelasDetailPage() {
   const [me, setMe] = useState<{ id: string } | null>(null);
   const [error, setError] = useState("");
 
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [busySiswaId, setBusySiswaId] = useState<string | null>(null);
 
   const [showModalPengumuman, setShowModalPengumuman] = useState(false);
@@ -193,7 +193,7 @@ export default function SuperAdminKelasDetailPage() {
     return (
       <div className="flex flex-col items-center gap-3 py-10">
         <p className="text-sm text-muted-foreground">{t(error || "Kelas tidak ditemukan.")}</p>
-        <Button variant="outline" onClick={() => router.push("/super-admin")}>
+        <Button variant="outline" onClick={() => router.push("/super-admin?tab=KELAS")}>
           {t("Kembali")}
         </Button>
       </div>

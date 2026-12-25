@@ -55,7 +55,7 @@ export default function KurikulumKelasDetailPage() {
     if (typeof window === "undefined") return "light";
     return window.localStorage.getItem("admin-theme") === "dark" ? "dark" : "light";
   });
-  const [section, setSection] = useState<"SISWA" | "GURU" | null>("SISWA");
+  const [section, setSection] = useState<"SISWA" | "GURU" | null>(null);
   const [error, setError] = useState("");
   const [feedFilter, setFeedFilter] = useState<KelasFeedFilterValue>("SEMUA");
   const filteredFeed = kelas?.feed.filter((item) => feedFilter === "SEMUA" || item.tipe === feedFilter) ?? [];
@@ -115,7 +115,7 @@ export default function KurikulumKelasDetailPage() {
     return (
       <div data-admin-theme={theme} className="admin-shell flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
         <p className="text-sm text-muted-foreground">{t(error || "Kelas tidak ditemukan.")}</p>
-        <Button variant="outline" onClick={() => router.push("/kurikulum")}>{t("Kembali")}</Button>
+        <Button variant="outline" onClick={() => router.push("/kurikulum?tab=KELAS")}>{t("Kembali")}</Button>
       </div>
     );
   }
@@ -157,7 +157,7 @@ export default function KurikulumKelasDetailPage() {
             <Link href={`/kurikulum/kelas/${kelasId}/performa`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted">
               {t("Lihat performa akademik")} →
             </Link>
-            <Button size="sm" variant="outline" onClick={() => router.push("/kurikulum")}>{t("Kembali")}</Button>
+            <Button size="sm" variant="outline" onClick={() => router.push("/kurikulum?tab=KELAS")}>{t("Kembali")}</Button>
           </div>
         </div>
       </header>
