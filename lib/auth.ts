@@ -19,6 +19,8 @@ export type SessionPayload = {
   email: string;
   role: "ADMIN" | "SUPER_ADMIN" | "KEPSEK" | "KURIKULUM" | "GURU" | "SISWA";
   nama: string;
+  impersonatorId?: string;
+  impersonatorSessionVersion?: number;
 };
 
 // ============================
@@ -92,7 +94,63 @@ export async function getSession(): Promise<SessionPayload | null> {
   ) {
     return null;
   }
+
+  const hasImpersonatorId = typeof payload.impersonatorId === "string";
+  const hasImpersonatorVersion = typeof payload.impersonatorSessionVersion === "number";
+  if (hasImpersonatorId !== hasImpersonatorVersion) return null;
+  if (hasImpersonatorId) {
+    if (payload.role !== "GURU" && payload.role !== "SISWA") return null;
+    const impersonator = await db.user.findUnique({
+      where: { id: payload.impersonatorId },
+      select: { role: true, accountStatus: true, sessionVersion: true },
+    });
+    if (
+      !impersonator
+      || impersonator.role !== "SUPER_ADMIN"
+      || impersonator.accountStatus !== "ACTIVE"
+      || impersonator.sessionVersion !== payload.impersonatorSessionVersion
+    ) {
+      return null;
+    }
+  }
+
   return { ...payload, sessionVersion: user.sessionVersion };
+}
+
+export async function getSessionForImpersonationRestore(): Promise<SessionPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  const payload = await verifyToken(token);
+  if (
+    !payload
+    || typeof payload.impersonatorId !== "string"
+    || typeof payload.impersonatorSessionVersion !== "number"
+    || (payload.role !== "GURU" && payload.role !== "SISWA")
+  ) {
+    return null;
+  }
+
+  // Keep the escape path available even if the target account was disabled or deleted.
+  const impersonator = await db.user.findUnique({
+    where: { id: payload.impersonatorId },
+    select: {
+      role: true,
+      accountStatus: true,
+      sessionVersion: true,
+    },
+  });
+  if (
+    !impersonator
+    || impersonator.role !== "SUPER_ADMIN"
+    || impersonator.accountStatus !== "ACTIVE"
+    || impersonator.sessionVersion !== payload.impersonatorSessionVersion
+  ) {
+    return null;
+  }
+
+  return payload;
 }
 
 export async function destroySession() {

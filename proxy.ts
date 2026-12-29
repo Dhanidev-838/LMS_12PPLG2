@@ -13,6 +13,7 @@ type SessionPayload = {
   role: Role;
   nama: string;
   passwordSementara: boolean;
+  impersonatorId?: string;
 };
 
 async function verifySessionToken(token: string): Promise<SessionPayload | null> {
@@ -51,10 +52,11 @@ export async function proxy(request: NextRequest) {
 
   // password masih sementara -> paksa ke halaman ganti password dulu
   const isGantiPasswordPage = pathname === "/ganti-password-awal";
-  if (session.passwordSementara && !isGantiPasswordPage) {
+  const isImpersonating = typeof session.impersonatorId === "string";
+  if (session.passwordSementara && !isImpersonating && !isGantiPasswordPage) {
     return NextResponse.redirect(new URL("/ganti-password-awal", request.url));
   }
-  if (!session.passwordSementara && isGantiPasswordPage) {
+  if ((!session.passwordSementara || isImpersonating) && isGantiPasswordPage) {
     return NextResponse.redirect(new URL(getDashboardPath(session.role), request.url));
   }
 

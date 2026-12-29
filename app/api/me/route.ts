@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getSession, getSessionForImpersonationRestore } from "@/lib/auth";
 
 // GET /api/me -> info user yang lagi login (buat header dashboard)
 // query fresh ke DB (bukan cuma dari JWT) biar nama/foto yang baru diedit langsung kepakai,
@@ -8,7 +8,25 @@ import { getSession } from "@/lib/auth";
 export async function GET() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: "Belum login." }, { status: 401 });
+    const restoreSession = await getSessionForImpersonationRestore();
+    if (!restoreSession) {
+      return NextResponse.json({ error: "Belum login." }, { status: 401 });
+    }
+
+    const target = await db.user.findUnique({
+      where: { id: restoreSession.userId },
+      select: { id: true, nama: true, role: true, fotoProfil: true },
+    });
+    return NextResponse.json({
+      data: target ?? {
+        id: restoreSession.userId,
+        nama: "Akun tidak tersedia",
+        role: restoreSession.role,
+        fotoProfil: null,
+      },
+      isImpersonating: true,
+      accessRevoked: true,
+    });
   }
 
   const user = await db.user.findUnique({
@@ -20,5 +38,8 @@ export async function GET() {
     return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
   }
 
-  return NextResponse.json({ data: user });
+  return NextResponse.json({
+    data: user,
+    isImpersonating: Boolean(session.impersonatorId),
+  });
 }

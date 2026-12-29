@@ -25,9 +25,18 @@ interface AkunCardProps {
   isEditable?: boolean;
   onEdit?: (akun: AkunData) => void;
   onDelete?: (id: string) => void;
+  onLoginAs?: (akun: AkunData) => void;
+  loginAsDisabled?: boolean;
 }
 
-export default function AkunCard({ data, isEditable = false, onEdit, onDelete }: AkunCardProps) {
+export default function AkunCard({
+  data,
+  isEditable = false,
+  onEdit,
+  onDelete,
+  onLoginAs,
+  loginAsDisabled = false,
+}: AkunCardProps) {
   const router = useRouter();
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,7 +88,7 @@ export default function AkunCard({ data, isEditable = false, onEdit, onDelete }:
         {data.deskripsi && <p className="mt-1 line-clamp-2 text-[11px] italic text-muted-foreground">&quot;{data.deskripsi}&quot;</p>}
       </div>
 
-      {isEditable && (
+      {(isEditable || onLoginAs) && (
         <div className="relative flex-shrink-0" data-options-menu onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
@@ -91,24 +100,39 @@ export default function AkunCard({ data, isEditable = false, onEdit, onDelete }:
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-9 z-20 w-28 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-md">
+            <div className="absolute right-0 top-9 z-20 w-40 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-md">
+              {onLoginAs && (
+                <button
+                  type="button"
+                  disabled={loginAsDisabled}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onLoginAs(data);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-accent-text hover:bg-accent-subtle disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t(loginAsDisabled ? "Akun nonaktif" : `Masuk sebagai ${data.role === "GURU" ? "Guru" : "Siswa"}`)}
+                </button>
+              )}
               <button
+                disabled={!isEditable}
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
                   onEdit?.(data);
                 }}
-                className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle"
+                className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-accent-subtle disabled:hidden"
               >
                 {t("Edit")}
               </button>
               <button
+                disabled={!isEditable}
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
                   onDelete?.(data.id);
                 }}
-                className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle"
+                className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-subtle disabled:hidden"
               >
                 {t("Hapus")}
               </button>

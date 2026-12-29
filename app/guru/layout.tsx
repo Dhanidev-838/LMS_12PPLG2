@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useAdminTheme } from "@/lib/use-admin-theme";
 import ThemeToggle from "@/components/shared/theme-toggle";
 import { useLanguage } from "@/lib/i18n";
+import { showAlert } from "@/lib/dialog";
 import RoleSidebar from "@/components/RoleSidebar";
 import FeedbackDialog from "@/components/FeedbackDialog";
 
@@ -17,13 +18,13 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useAdminTheme();
-  const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null } | null>(null);
+  const [me, setMe] = useState<{ id: string; nama: string; role: string; fotoProfil: string | null; isImpersonating: boolean } | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
     fetch("/api/me")
       .then((res) => res.json())
-      .then((data) => setMe(data.data))
+      .then((data) => setMe(data.data ? { ...data.data, isImpersonating: Boolean(data.isImpersonating) } : null))
       .catch(() => {});
   }, []);
 
@@ -36,6 +37,18 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
     await fetch("/api/auth", { method: "DELETE" });
     router.push("/login");
     router.refresh();
+  }
+
+  async function handleReturnToSuperAdmin() {
+    try {
+      const response = await fetch("/api/super-admin/stop-impersonate", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Gagal kembali ke Super Admin.");
+      router.push(result.redirectTo);
+      router.refresh();
+    } catch (error) {
+      await showAlert(error instanceof Error ? error.message : "Gagal kembali ke Super Admin.");
+    }
   }
 
   function toggleSidebar() {
@@ -101,6 +114,8 @@ export default function GuruLayout({ children }: { children: React.ReactNode }) 
           onClose={() => setSidebarOpen(false)}
           onLogout={() => void handleLogout()}
           onFeedback={() => setShowFeedback(true)}
+          isImpersonating={Boolean(me?.isImpersonating)}
+          onReturnToSuperAdmin={() => void handleReturnToSuperAdmin()}
           profileHref={me ? `/profil/${me.id}` : "#"}
           dashboardLabel="Dashboard Guru"
           ariaLabel={t("Navigasi guru")}

@@ -109,6 +109,7 @@ export default function AdminDashboard() {
 
   const [openAkunMenuId, setOpenAkunMenuId] = useState<string | null>(null);
   const [akunMenuPos, setAkunMenuPos] = useState({ top: 0, right: 0 });
+  const [impersonatingAccountId, setImpersonatingAccountId] = useState<string | null>(null);
   const [jurusanFilter, setJurusanFilter] = useState("");
   const [kelasFilter, setKelasFilter] = useState("");
   const [rombelFilter, setRombelFilter] = useState("");
@@ -355,9 +356,28 @@ export default function AdminDashboard() {
     }
   }
 
+  async function handleImpersonate(akun: AkunData) {
+    setImpersonatingAccountId(akun.id);
+    try {
+      const response = await fetch("/api/super-admin/impersonate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetId: akun.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Gagal masuk sebagai user.");
+      router.push(result.redirectTo);
+      router.refresh();
+    } catch (error) {
+      await showAlert(error instanceof Error ? error.message : "Gagal masuk sebagai user.");
+    } finally {
+      setImpersonatingAccountId(null);
+    }
+  }
+
   function toggleAkunMenu(id: string, trigger: HTMLElement) {
   const rect = trigger.getBoundingClientRect();
-  const menuHeight = 112;
+  const menuHeight = 148;
   const bottomSafeArea = window.innerWidth < 1024 ? 88 : 8;
   const availableBottom = window.innerHeight - bottomSafeArea;
   const openUp = rect.bottom + menuHeight > availableBottom;
@@ -807,7 +827,7 @@ export default function AdminDashboard() {
                           {s.kelasSiswa?.length ?? 0} {t("Kelas")}
                         </td>
                         <td className="py-3 text-xs text-muted-foreground">{s.kelasReferensi?.label ? <TranslateContent text={s.kelasReferensi.label} textClassName="text-xs text-muted-foreground" /> : "-"}</td>
-                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(s.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === s.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(s); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(s); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(s.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(s.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
+                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(s.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === s.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-44 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" disabled={s.accountStatus === "INACTIVE" || impersonatingAccountId === s.id} onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleImpersonate(s); }} className="block w-full px-3 py-2 text-xs text-accent-text hover:bg-[#6B85F6]/10 disabled:cursor-not-allowed disabled:opacity-50">{t(s.accountStatus === "INACTIVE" ? "Akun nonaktif" : impersonatingAccountId === s.id ? "Memproses..." : "Masuk sebagai Siswa")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(s); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(s); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(s.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(s.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -847,7 +867,7 @@ export default function AdminDashboard() {
                         <td className="py-3 font-semibold text-foreground"><TranslateContent text={g.nama} textClassName="font-semibold text-foreground" /></td><td className="py-3 text-xs text-muted-foreground">{g.email}</td><td className="py-3 text-xs text-muted-foreground">{g.nik ?? "-"}</td>
                         <td className="py-3"><Badge tone={g.accountStatus === "INACTIVE" ? "red" : "green"}>{t(g.accountStatus === "INACTIVE" ? "Nonaktif" : "Aktif")}</Badge></td>
                         <td className="py-3 text-xs text-muted-foreground"><TranslateContent text={Array.from(new Set(g.kelasGuruMapel?.map((item) => item.mapel.nama) ?? [])).join(", ") || t("Belum ada mapel")} textClassName="text-xs text-muted-foreground" /></td>
-                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(g.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === g.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(g); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(g); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(g.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(g.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
+                        <td className="relative whitespace-nowrap py-3 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); toggleAkunMenu(g.id, event.currentTarget); }} aria-label={t("Menu aksi")} className="rounded-lg p-2 text-lg font-bold text-muted-foreground hover:bg-[#6B85F6]/10">⋮</button>{openAkunMenuId === g.id && <div style={{ top: akunMenuPos.top, right: akunMenuPos.right }} className="fixed z-50 w-44 overflow-hidden rounded-lg border border-border bg-surface py-1 text-left shadow-md"><button type="button" disabled={g.accountStatus === "INACTIVE" || impersonatingAccountId === g.id} onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleImpersonate(g); }} className="block w-full px-3 py-2 text-xs text-accent-text hover:bg-[#6B85F6]/10 disabled:cursor-not-allowed disabled:opacity-50">{t(g.accountStatus === "INACTIVE" ? "Akun nonaktif" : impersonatingAccountId === g.id ? "Memproses..." : "Masuk sebagai Guru")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); openEditAkun(g); }} className="block w-full px-3 py-2 text-xs hover:bg-[#6B85F6]/10">{t("Edit")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleToggleAccountStatus(g); }} className="block w-full px-3 py-2 text-xs text-warning hover:bg-warning-subtle">{t(g.accountStatus === "INACTIVE" ? "Aktifkan" : "Nonaktifkan")}</button><button type="button" onClick={(event) => { event.stopPropagation(); setOpenAkunMenuId(null); void handleDeleteAkun(g.id); }} className="block w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50">{t("Hapus")}</button></div>}</td>
                       </tr>
                     ))}</tbody>
                   </table>

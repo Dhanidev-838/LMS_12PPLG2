@@ -34,6 +34,8 @@ interface RoleSidebarProps {
   dashboardLabel?: string;
   sectionLabel?: string;
   ariaLabel?: string;
+  isImpersonating?: boolean;
+  onReturnToSuperAdmin?: () => void;
 }
 
 interface NavItem {
@@ -118,6 +120,8 @@ export default function RoleSidebar({
   dashboardLabel,
   sectionLabel,
   ariaLabel,
+  isImpersonating = false,
+  onReturnToSuperAdmin,
 }: RoleSidebarProps) {
   const { t } = useLanguage();
   const items = configForRole(role, profileHref).filter((item) => item.key !== "PROFILE" || profileHref !== "#");
@@ -191,7 +195,21 @@ export default function RoleSidebar({
             <span>{t(feedbackLabel)}</span>
           </button>
         )}
-        <LanguageSelector className="mt-auto mb-3" />
+        {isImpersonating && onReturnToSuperAdmin && (
+          <Button
+            type="button"
+            size="md"
+            variant="outline"
+            onClick={() => {
+              onReturnToSuperAdmin();
+              onClose();
+            }}
+            className="mt-auto mb-3 w-full rounded-xl"
+          >
+            {t("Kembali ke Super Admin")}
+          </Button>
+        )}
+        <LanguageSelector className={`${isImpersonating ? "" : "mt-auto"} mb-3`} />
         <Button size="md" onClick={onLogout} className="w-full rounded-xl" variant="outline">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
             <path d="M10 17l5-5-5-5M15 12H3M21 4v16" strokeLinecap="round" strokeLinejoin="round" />
